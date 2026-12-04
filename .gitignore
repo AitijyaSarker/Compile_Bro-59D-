@@ -1,0 +1,51 @@
+# University Manual (keep local, do not upload to GitHub)
+Project Manual/
+Compiler Construction Lab Project Manual.pdf
+
+# Generated Flex / Bison artifacts
+src/lexer/lex.yy.c
+src/parser/*.tab.c
+src/parser/*.tab.h
+src/parser/*.output
+lex.yy.c
+y.tab.c
+y.tab.h
+*.tab.c
+*.tab.h
+*.output
+
+# Build outputs & binaries
+build/
+*.o
+*.obj
+*.exe
+*.out
+compilebro_cc
+
+# Node.js / Frontend / Server
+node_modules/
+frontend/dist/
+server/dist/
+*.tsbuildinfo
+
+# Databases & local state
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Temporary execution artifacts
+runner/tmp/
+*.tmp
+*.log
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
