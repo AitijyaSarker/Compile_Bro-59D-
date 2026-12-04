@@ -55,7 +55,11 @@ describe("Compiler Studio — Mode A Integration", () => {
       "aria-selected",
       "true"
     );
-    expect(screen.getByRole("tab", { name: /Mode B: Multi-Language/i })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: /Mode B: Multi-Language/i })).toHaveAttribute(
+      "aria-selected",
+      "false"
+    );
+    expect(screen.getByRole("tab", { name: /Mode B: Multi-Language/i })).toBeEnabled();
     expect(screen.getByText(/No compilation output yet/i)).toBeInTheDocument();
 
     const editor = screen.getByLabelText(/Mini-language source code editor/i);
@@ -190,5 +194,186 @@ describe("Compiler Studio — Mode A Integration", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/Network connection refused/i);
     });
+  });
+
+  it("switches to Mode B, separates language support from disabled sandbox, and shows honest unavailable state", async () => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      if (url.endsWith("/api/languages")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                sandboxMode: "disabled",
+                executionEnabled: false,
+                sandboxReason: "Code execution is disabled because no verified Docker container sandbox is active.",
+                languages: [
+                  {
+                    id: "c",
+                    name: "C",
+                    status: "supported",
+                    supported: true,
+                    executionAvailable: false,
+                    requiresCompilation: true,
+                    actionLabel: "Compile & Run",
+                    monacoLanguage: "c",
+                    versionHint: "GCC (C11)",
+                    starterCode: "int main() { return 0; }",
+                  },
+                  {
+                    id: "python",
+                    name: "Python",
+                    status: "supported",
+                    supported: true,
+                    executionAvailable: false,
+                    requiresCompilation: false,
+                    actionLabel: "Run",
+                    monacoLanguage: "python",
+                    versionHint: "Python 3",
+                    starterCode: "print('hello')",
+                  },
+                  {
+                    id: "rust",
+                    name: "Rust",
+                    status: "coming_soon",
+                    supported: false,
+                    executionAvailable: false,
+                    requiresCompilation: true,
+                    actionLabel: "Unavailable",
+                    monacoLanguage: "rust",
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    }) as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("tab", { name: /Mode B: Multi-Language/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Execution Disabled — Verified Container Sandbox Required/i)
+      ).toBeInTheDocument();
+    });
+
+    const runBtn = screen.getByRole("button", { name: /^Run$/i });
+    expect(runBtn).toBeDisabled();
+
+    const langSelect = screen.getByLabelText(/Language:/i) as HTMLSelectElement;
+    fireEvent.change(langSelect, { target: { value: "c" } });
+
+    expect(screen.getByRole("button", { name: /Compile & Run/i })).toBeDisabled();
+    expect(screen.getByRole("option", { name: /Rust \(Coming Soon\)/i })).toBeDisabled();
+  });
+
+  it("handles Mode B registry fetch failure and allows retrying", async () => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      if (url.endsWith("/api/languages")) {
+        return Promise.reject(new Error("Registry unreachable"));
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    }) as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("tab", { name: /Mode B: Multi-Language/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Registry unreachable/i);
+    });
+  });
+
+  it("executes via POST /api/execute and renders output only when sandbox executionEnabled is true", async () => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      if (url.endsWith("/api/languages")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                sandboxMode: "docker",
+                executionEnabled: true,
+                sandboxReason: "Docker sandbox verified",
+                languages: [
+                  {
+                    id: "python",
+                    name: "Python",
+                    status: "supported",
+                    supported: true,
+                    executionAvailable: true,
+                    requiresCompilation: false,
+                    actionLabel: "Run",
+                    monacoLanguage: "python",
+                    starterCode: "print('hi')",
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          )
+        );
+      }
+      if (url.endsWith("/api/execute")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                language: "python",
+                sandboxMode: "docker",
+                requiresCompilation: false,
+                compileSuccess: true,
+                compileError: "",
+                stdout: "42\n",
+                stderr: "",
+                exitCode: 0,
+                executionTimeMs: 18.2,
+                timedOut: false,
+                truncated: false,
+              },
+            }),
+            { status: 200 }
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    }) as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("tab", { name: /Mode B: Multi-Language/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Run$/i })).toBeEnabled();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Standard input/i), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Run$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("42")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Sandbox: docker/i)).toBeInTheDocument();
   });
 });

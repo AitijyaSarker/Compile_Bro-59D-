@@ -4,7 +4,7 @@
 
 CompileBRO is an interactive programming education platform combined with a university **Compiler Construction Lab** project (Metropolitan University, Bangladesh — Department of CSE).
 
-> **Project Status:** Phase 1 (Structure), Phase 2 (Flex/Bison Custom Compiler), and Phase 3 (Backend API & Compiler Studio Mode A) are complete. Multi-language execution (Mode B) and learning modules are planned for Phase 4+.
+> **Project Status:** Phase 1 (Structure), Phase 2 (Flex/Bison Custom Compiler), Phase 3 (Backend API & Compiler Studio Mode A), and Phase 4 Safe Foundation (Language Registry, Fail-Closed Execution API, and Compiler Studio Mode B UI) are complete. Live multi-language container execution remains disabled until Docker is installed, reviewed, and approved. Learning modules (Visualizer, Game, Contest, Exam) are planned for Phase 5+.
 
 ---
 
@@ -113,10 +113,10 @@ npm run dev
 # Custom compiler C/Flex/Bison suite (17 tests)
 mingw32-make test
 
-# Backend API tests (16 tests)
+# Backend API tests (29 tests)
 cd server; npm test
 
-# Frontend integration tests (3 tests)
+# Frontend integration tests (6 tests)
 cd frontend; npm test
 ```
 

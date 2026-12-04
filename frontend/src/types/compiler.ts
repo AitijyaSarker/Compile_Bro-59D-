@@ -105,3 +105,40 @@ export interface ApiErrorResponse {
     message: string;
   };
 }
+
+export type SandboxMode = "disabled" | "docker";
+
+export interface LanguageDescriptor {
+  id: string;
+  name: string;
+  status: "supported" | "coming_soon";
+  supported: boolean;
+  executionAvailable: boolean;
+  requiresCompilation: boolean;
+  actionLabel: "Compile & Run" | "Run" | "Unavailable";
+  monacoLanguage: string;
+  versionHint?: string;
+  starterCode?: string;
+  unavailableReason?: string;
+}
+
+export interface LanguageCatalogResponse {
+  sandboxMode: SandboxMode;
+  executionEnabled: boolean;
+  sandboxReason: string;
+  languages: LanguageDescriptor[];
+}
+
+export interface MultiLangExecuteResult {
+  language: string;
+  sandboxMode: SandboxMode;
+  requiresCompilation: boolean;
+  compileSuccess: boolean;
+  compileError: string;
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  executionTimeMs: number;
+  timedOut: boolean;
+  truncated: boolean;
+}

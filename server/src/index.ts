@@ -4,6 +4,8 @@ import { loadConfig } from "./config.js";
 const config = loadConfig();
 const app = createApp();
 
-app.listen(config.port, () => {
-  console.log(`CompileBRO backend listening on http://localhost:${config.port}`);
+const server = app.listen(config.port, () => {
+  const addr = server.address();
+  const actualPort = typeof addr === "object" && addr ? addr.port : config.port;
+  console.log(`CompileBRO backend listening on http://localhost:${actualPort}`);
 });

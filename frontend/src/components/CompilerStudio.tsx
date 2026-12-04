@@ -15,6 +15,7 @@ import { checkBackendHealth, compileCustomCode } from "../api/compilerApi";
 import { CODE_PRESETS } from "../data/presets";
 import type { CustomCompileResult } from "../types/compiler";
 import { AstTreeView } from "./AstTreeView";
+import { MultiLanguageStudio } from "./MultiLanguageStudio";
 
 type StageTab =
   | "diagnostics"
@@ -25,7 +26,10 @@ type StageTab =
   | "semantic"
   | "tac";
 
+type StudioMode = "modeA" | "modeB";
+
 export function CompilerStudio() {
+  const [mode, setMode] = useState<StudioMode>("modeA");
   const [source, setSource] = useState<string>(CODE_PRESETS[0].code);
   const [selectedPreset, setSelectedPreset] = useState<string>(CODE_PRESETS[0].id);
   const [activeTab, setActiveTab] = useState<StageTab>("tac");
@@ -154,8 +158,13 @@ export function CompilerStudio() {
               <button
                 type="button"
                 role="tab"
-                aria-selected="true"
-                className="flex items-center gap-1.5 rounded bg-[#1f6feb] px-3 py-1.5 font-medium text-white"
+                aria-selected={mode === "modeA"}
+                onClick={() => setMode("modeA")}
+                className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
+                  mode === "modeA"
+                    ? "bg-[#1f6feb] text-white"
+                    : "text-[#8b949e] hover:text-[#e6edf3]"
+                }`}
               >
                 <Cpu className="h-3.5 w-3.5" />
                 Mode A: Custom Compiler
@@ -163,16 +172,16 @@ export function CompilerStudio() {
               <button
                 type="button"
                 role="tab"
-                aria-selected="false"
-                disabled
-                title="Multi-Language Execution is planned for Phase 4"
-                className="flex cursor-not-allowed items-center gap-1.5 rounded px-3 py-1.5 text-[#6e7681]"
+                aria-selected={mode === "modeB"}
+                onClick={() => setMode("modeB")}
+                className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
+                  mode === "modeB"
+                    ? "bg-[#1f6feb] text-white"
+                    : "text-[#8b949e] hover:text-[#e6edf3]"
+                }`}
               >
                 <Code2 className="h-3.5 w-3.5" />
                 Mode B: Multi-Language
-                <span className="rounded bg-[#21262d] px-1.5 py-0.5 text-[10px] text-[#8b949e]">
-                  Phase 4
-                </span>
               </button>
             </div>
 
@@ -202,7 +211,10 @@ export function CompilerStudio() {
         </div>
       </header>
 
-      {/* Main Split Workspace */}
+      {mode === "modeB" ? (
+        <MultiLanguageStudio />
+      ) : (
+        /* Main Split Workspace (Mode A) */
       <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
         {/* Left Pane: Source Editor */}
         <section className="flex flex-col rounded-lg border border-[#30363d] bg-[#161b22] lg:col-span-6">
@@ -605,6 +617,7 @@ export function CompilerStudio() {
           </div>
         </section>
       </main>
+      )}
     </div>
   );
 }

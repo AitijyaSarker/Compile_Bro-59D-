@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { loadConfig, type ServerConfig } from "./config.js";
 import { createCompilerRouter } from "./routes/compiler.js";
+import { createExecuteRouter } from "./routes/execute.js";
 
 export function createApp(overrides: Partial<ServerConfig> = {}) {
   const config = loadConfig(overrides);
@@ -42,6 +43,7 @@ export function createApp(overrides: Partial<ServerConfig> = {}) {
   });
 
   app.use("/api", createCompilerRouter(config));
+  app.use("/api", createExecuteRouter(config));
 
   app.use((_req, res) => {
     res.status(404).json({
