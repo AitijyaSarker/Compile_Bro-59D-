@@ -19,11 +19,15 @@ export async function checkBackendHealth(): Promise<{
   return (await res.json()) as { ok: boolean; compilerAvailable: boolean };
 }
 
-export async function compileCustomCode(source: string): Promise<CustomCompileResult> {
+export async function compileCustomCode(
+  source: string,
+  signal?: AbortSignal
+): Promise<CustomCompileResult> {
   const res = await fetch(`${API_BASE}/api/compiler/custom/compile`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ source }),
+    signal,
   });
 
   const payload = (await res.json().catch(() => null)) as

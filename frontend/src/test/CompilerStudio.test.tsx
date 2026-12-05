@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompilerStudio } from "../components/CompilerStudio";
 
@@ -22,6 +22,7 @@ vi.mock("@monaco-editor/react", () => ({
 const originalFetch = globalThis.fetch;
 
 afterEach(() => {
+  vi.useRealTimers();
   globalThis.fetch = originalFetch;
   vi.restoreAllMocks();
 });
@@ -375,5 +376,107 @@ describe("Compiler Studio — Mode A Integration", () => {
       expect(screen.getByText("42")).toBeInTheDocument();
     });
     expect(screen.getByText(/Sandbox: docker/i)).toBeInTheDocument();
+  });
+
+  it("runs debounced live analysis on typing, ignores stale responses, and steps through Live Preview", async () => {
+    vi.useFakeTimers();
+
+    let callCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      callCount++;
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              success: true,
+              status: "success",
+              failedStage: null,
+              executionTimeMs: 8.5,
+              stages: {
+                lexer: { passed: true, tokens: [], errors: [] },
+                parser: { passed: true, valid: true, errors: [] },
+                ast: {
+                  available: true,
+                  tree: {
+                    kind: "Program",
+                    line: 1,
+                    type: "void",
+                    statements: [
+                      {
+                        kind: "Decl",
+                        line: 1,
+                        type: "int",
+                        declType: "int",
+                        name: "a",
+                        symbolId: 0,
+                        expr: { kind: "IntLiteral", line: 1, type: "int", value: 5 },
+                      },
+                      {
+                        kind: "Print",
+                        line: 2,
+                        type: "void",
+                        expr: {
+                          kind: "BinaryOp",
+                          line: 2,
+                          type: "int",
+                          op: "+",
+                          left: { kind: "Ident", line: 2, type: "int", name: "a", symbolId: 0 },
+                          right: { kind: "IntLiteral", line: 2, type: "int", value: 2 },
+                        },
+                      },
+                    ],
+                  },
+                },
+                symbolTable: {
+                  available: true,
+                  entries: [
+                    { name: "a", type: "int", scope: 0, scopeDepth: 0, scopeName: "global", lineDeclared: 1 },
+                  ],
+                },
+                semantic: { passed: true, diagnostics: [] },
+                tac: { available: true, instructions: ["a@0 = 5", "t1 = a@0 + 2", "print t1"] },
+              },
+              diagnostics: [],
+            },
+          }),
+          { status: 200 }
+        )
+      );
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("tab", { name: /Live Preview/i }));
+
+    const editor = screen.getByLabelText(/Mini-language source code editor/i);
+    fireEvent.change(editor, { target: { value: "int a = 5;" } });
+    fireEvent.change(editor, { target: { value: "int a = 5;\nprint a + 2;" } });
+
+    /* Before 350ms debounce, no compile request has fired */
+    expect(callCount).toBe(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    /* Only 1 debounced request fired for the latest edit */
+    expect(callCount).toBe(1);
+    expect(screen.getByText(/Declared int a \(#0\) = 5\./i)).toBeInTheDocument();
+
+    /* Step to Print statement and verify expression breakdown + output */
+    fireEvent.click(screen.getByRole("button", { name: /Execution next step/i }));
+    expect(screen.getByText(/Printed 7\./i)).toBeInTheDocument();
+    expect(screen.getByText(/5 \+ 2/i)).toBeInTheDocument();
+
+    /* Editing again marks existing trace stale immediately */
+    fireEvent.change(editor, { target: { value: "int a = 5;\nprint a + 3;" } });
+    expect(screen.getByText(/Source modified — trace marked stale/i)).toBeInTheDocument();
   });
 });

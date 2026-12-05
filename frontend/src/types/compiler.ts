@@ -28,6 +28,7 @@ export interface ASTNodeData {
   line: number;
   type: string;
   name?: string;
+  symbolId?: number;
   op?: string;
   declType?: string;
   value?: number | boolean;

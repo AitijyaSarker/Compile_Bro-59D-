@@ -228,6 +228,9 @@ void ast_print_json(const ASTNode *node, FILE *out) {
         fputs(",\"name\":", out);
         json_print_escaped(out, node->name);
     }
+    if (node->resolved_symbol_id >= 0) {
+        fprintf(out, ",\"symbolId\":%d", node->resolved_symbol_id);
+    }
     if (node->op) {
         fputs(",\"op\":", out);
         json_print_escaped(out, node->op);

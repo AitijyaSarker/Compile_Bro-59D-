@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import {
+  Activity,
   AlertCircle,
   CheckCircle2,
   Code2,
@@ -13,11 +14,15 @@ import {
 } from "lucide-react";
 import { checkBackendHealth, compileCustomCode } from "../api/compilerApi";
 import { CODE_PRESETS } from "../data/presets";
+import { simulateAstExecution } from "../interpreter/astInterpreter";
+import type { ExecutionTrace } from "../interpreter/types";
 import type { CustomCompileResult } from "../types/compiler";
 import { AstTreeView } from "./AstTreeView";
+import { LiveExecutionPanel } from "./LiveExecutionPanel";
 import { MultiLanguageStudio } from "./MultiLanguageStudio";
 
 type StageTab =
+  | "live"
   | "diagnostics"
   | "tokens"
   | "parser"
@@ -25,6 +30,8 @@ type StageTab =
   | "symbolTable"
   | "semantic"
   | "tac";
+
+const LIVE_DEBOUNCE_MS = 350;
 
 type StudioMode = "modeA" | "modeB";
 
@@ -42,6 +49,92 @@ export function CompilerStudio() {
     compilerAvailable: boolean;
   }>({ checked: false, ok: false, compilerAvailable: false });
   const [copiedTac, setCopiedTac] = useState(false);
+  const [isLiveAnalyzing, setIsLiveAnalyzing] = useState(false);
+  const [isTraceStale, setIsTraceStale] = useState(false);
+
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<number | null>(null);
+
+  const executionTrace = useMemo<ExecutionTrace | null>(() => {
+    if (!result || !result.success || !result.stages.ast.tree) {
+      return null;
+    }
+    return simulateAstExecution(result.stages.ast.tree, result.stages.symbolTable.entries);
+  }, [result]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const runAnalysis = useCallback(
+    async (targetSource: string, options: { isManual: boolean }) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const reqId = ++requestIdRef.current;
+
+      if (options.isManual) {
+        setIsCompiling(true);
+      } else {
+        setIsLiveAnalyzing(true);
+      }
+      setNetworkError(null);
+      setCopiedTac(false);
+
+      try {
+        const data = await compileCustomCode(targetSource, controller.signal);
+        if (reqId !== requestIdRef.current) return;
+        setResult(data);
+        setIsTraceStale(false);
+        if (options.isManual) {
+          setActiveTab(data.success ? "tac" : "diagnostics");
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (err instanceof Error && err.name === "AbortError") return;
+        if (reqId !== requestIdRef.current) return;
+        setResult(null);
+        setIsTraceStale(false);
+        setNetworkError(err instanceof Error ? err.message : "Failed to reach compiler backend.");
+      } finally {
+        if (reqId === requestIdRef.current) {
+          setIsCompiling(false);
+          setIsLiveAnalyzing(false);
+        }
+      }
+    },
+    []
+  );
+
+  function scheduleLiveAnalysis(nextSource: string) {
+    if (debounceRef.current !== null) {
+      window.clearTimeout(debounceRef.current);
+    }
+    abortRef.current?.abort();
+    setIsTraceStale(true);
+
+    if (nextSource.trim() === "") {
+      requestIdRef.current++;
+      setIsLiveAnalyzing(false);
+      setResult(null);
+      setNetworkError(null);
+      setIsTraceStale(false);
+      return;
+    }
+
+    debounceRef.current = window.setTimeout(() => {
+      void runAnalysis(nextSource, { isManual: false });
+    }, LIVE_DEBOUNCE_MS);
+  }
+
+  function handleSourceChange(nextSource: string) {
+    setSource(nextSource);
+    scheduleLiveAnalysis(nextSource);
+  }
 
   useEffect(() => {
     let active = true;
@@ -58,23 +151,11 @@ export function CompilerStudio() {
   }, []);
 
   async function handleCompile() {
-    setIsCompiling(true);
-    setNetworkError(null);
-    setCopiedTac(false);
-    try {
-      const data = await compileCustomCode(source);
-      setResult(data);
-      if (!data.success) {
-        setActiveTab("diagnostics");
-      } else {
-        setActiveTab("tac");
-      }
-    } catch (err) {
-      setResult(null);
-      setNetworkError(err instanceof Error ? err.message : "Failed to reach compiler backend.");
-    } finally {
-      setIsCompiling(false);
+    if (debounceRef.current !== null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
     }
+    await runAnalysis(source, { isManual: true });
   }
 
   function handlePresetChange(presetId: string) {
@@ -82,15 +163,23 @@ export function CompilerStudio() {
     const preset = CODE_PRESETS.find((p) => p.id === presetId);
     if (preset) {
       setSource(preset.code);
-      setResult(null);
-      setNetworkError(null);
+      setActiveTab("live");
+      scheduleLiveAnalysis(preset.code);
     }
   }
 
   function handleClear() {
+    if (debounceRef.current !== null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    abortRef.current?.abort();
+    requestIdRef.current++;
     setSource("");
     setResult(null);
     setNetworkError(null);
+    setIsTraceStale(false);
+    setIsLiveAnalyzing(false);
   }
 
   async function handleCopyTac() {
@@ -101,6 +190,11 @@ export function CompilerStudio() {
   }
 
   const tabs: Array<{ id: StageTab; label: string; badge?: string | number }> = [
+    {
+      id: "live",
+      label: "Live Preview",
+      badge: isLiveAnalyzing ? "..." : undefined,
+    },
     {
       id: "diagnostics",
       label: "Diagnostics",
@@ -274,7 +368,7 @@ export function CompilerStudio() {
               defaultLanguage="c"
               theme="vs-dark"
               value={source}
-              onChange={(val) => setSource(val ?? "")}
+              onChange={(val) => handleSourceChange(val ?? "")}
               options={{
                 minimap: { enabled: false },
                 fontSize: 13,
@@ -287,7 +381,7 @@ export function CompilerStudio() {
                 <textarea
                   aria-label="Mini-language source code editor"
                   value={source}
-                  onChange={(e) => setSource(e.target.value)}
+                  onChange={(e) => handleSourceChange(e.target.value)}
                   className="h-[480px] w-full resize-none bg-[#0d1117] p-4 font-mono text-sm text-[#e6edf3] focus:outline-none"
                   spellCheck={false}
                 />
@@ -381,14 +475,49 @@ export function CompilerStudio() {
 
           {/* Tab Panel Content */}
           <div className="flex-1 overflow-auto p-4 text-xs">
-            {!result && !isCompiling && (
+            {!result && !isCompiling && !isLiveAnalyzing && activeTab !== "live" && (
               <div className="flex h-64 flex-col items-center justify-center text-center text-[#8b949e]">
                 <Terminal className="mb-2 h-8 w-8 opacity-40" />
                 <p className="text-sm font-medium text-[#c9d1d9]">No compilation output yet</p>
                 <p className="mt-1 max-w-xs text-xs">
-                  Write mini-language code on the left and click <strong>Compile</strong> to inspect
-                  tokens, AST, symbol table, semantic checks, and TAC.
+                  Edit code for live updates or click <strong>Compile</strong> to inspect tokens,
+                  AST, symbol table, semantic checks, and TAC.
                 </p>
+              </div>
+            )}
+
+            {activeTab === "live" && !isCompiling && (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[#c9d1d9]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Activity className="h-3.5 w-3.5 text-[#58a6ff]" />
+                      Live Program Structure (AST)
+                    </span>
+                    {isLiveAnalyzing && (
+                      <span className="font-mono text-[10px] text-[#79c0ff]">Syncing...</span>
+                    )}
+                  </div>
+                  {result?.stages.ast.available && result.stages.ast.tree ? (
+                    <AstTreeView tree={result.stages.ast.tree} />
+                  ) : (
+                    <div className="rounded border border-[#30363d] bg-[#0d1117] p-3 text-xs text-[#8b949e]">
+                      {source.trim() === ""
+                        ? "Program structure will appear here as you type."
+                        : result && !result.success
+                          ? "Program structure unavailable until syntax/lexical errors are resolved."
+                          : "Edit code or click Compile to inspect live program structure."}
+                    </div>
+                  )}
+                </div>
+
+                <LiveExecutionPanel
+                  trace={executionTrace}
+                  isAnalyzing={isLiveAnalyzing}
+                  isStale={isTraceStale}
+                  hasErrors={Boolean(result && !result.success)}
+                  isEmptySource={source.trim() === ""}
+                />
               </div>
             )}
 
