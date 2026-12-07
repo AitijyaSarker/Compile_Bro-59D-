@@ -121,6 +121,32 @@ export function MultiLanguageStudio() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-4 sm:p-6">
+      {/* Cloud Sandbox Ready Banner */}
+      {!loadingCatalog && catalog && catalog.executionEnabled && catalog.sandboxMode === "judge0-api" && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#10b981]/35 bg-[#10b981]/10 px-4 py-3 text-xs text-[#6ee7b7]"
+        >
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <p className="font-semibold text-white">Cloud Sandbox Ready</p>
+              <p className="mt-0.5 text-xs text-[#a7f3d0]/90">
+                Remote execution active for {supportedLanguages.length} languages.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadCatalog()}
+            className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#090b10] px-3 py-1.5 text-xs font-medium text-[#f3f4f6] transition-colors hover:border-white/20"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh Status
+          </button>
+        </div>
+      )}
+
       {/* Sandbox Availability Disclosure Banner */}
       {!loadingCatalog && catalog && !catalog.executionEnabled && (
         <div
@@ -131,9 +157,13 @@ export function MultiLanguageStudio() {
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               <p className="font-semibold text-white">
-                Execution Disabled — Verified Container Sandbox Required
+                Execution Disabled — Configure Cloud or Docker Sandbox
               </p>
-              <p className="mt-0.5 text-xs text-[#fde68a]/85">{catalog.sandboxReason}</p>
+              <p className="mt-0.5 text-xs text-[#fde68a]/85">
+                {catalog.sandboxReason} Configure <code>JUDGE0_API_KEY</code> and{" "}
+                <code>JUDGE0_API_URL</code> in <code>server/.env</code>, or start a verified Docker
+                sandbox.
+              </p>
             </div>
           </div>
           <button
@@ -224,8 +254,8 @@ export function MultiLanguageStudio() {
                 disabled={isRunning || !executionEnabled}
                 title={
                   executionEnabled
-                    ? `Execute ${activeLanguage?.name ?? ""} in container sandbox`
-                    : "Execution disabled until verified Docker sandbox is active"
+                    ? `Execute ${activeLanguage?.name ?? ""} in sandbox`
+                    : "Execution disabled until a cloud or Docker sandbox is active"
                 }
                 className="inline-flex items-center gap-1.5 rounded bg-[#238636] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#2ea043] focus:outline-none focus:ring-2 focus:ring-[#3fb950] disabled:cursor-not-allowed disabled:bg-[#21262d] disabled:text-[#8b949e]"
               >

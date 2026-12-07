@@ -9,6 +9,7 @@ import type {
   LanguageDescriptor,
   SupportedLanguageId,
 } from "./adapters/types.js";
+import { JUDGE0_LANGUAGE_MAP } from "./sandbox/judge0LanguageMap.js";
 import type { SandboxStatus } from "./sandbox/types.js";
 
 const SUPPORTED_ADAPTER_LIST: LanguageAdapter[] = [
@@ -58,6 +59,21 @@ export function getSupportedLanguageIds(): SupportedLanguageId[] {
 }
 
 export function listLanguages(sandboxStatus: SandboxStatus): LanguageDescriptor[] {
+  if (sandboxStatus.mode === "judge0-api" && sandboxStatus.executionEnabled) {
+    return Object.entries(JUDGE0_LANGUAGE_MAP).map(([id, entry]) => ({
+      id: id as LanguageDescriptor["id"],
+      name: entry.name,
+      status: "supported",
+      supported: true,
+      executionAvailable: true,
+      requiresCompilation: entry.requiresCompilation,
+      actionLabel: entry.actionLabel,
+      monacoLanguage: entry.monacoLanguage,
+      versionHint: entry.versionHint,
+      starterCode: entry.starterCode,
+    }));
+  }
+
   const supportedDescriptors: LanguageDescriptor[] = SUPPORTED_ADAPTER_LIST.map((adapter) => ({
     id: adapter.id,
     name: adapter.name,

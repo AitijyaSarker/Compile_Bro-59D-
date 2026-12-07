@@ -1,5 +1,8 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { loadEnvFile } from "./env.js";
+
+loadEnvFile();
 
 const config = loadConfig();
 const app = createApp();

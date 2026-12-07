@@ -107,7 +107,7 @@ export interface ApiErrorResponse {
   };
 }
 
-export type SandboxMode = "disabled" | "docker";
+export type SandboxMode = "disabled" | "docker" | "judge0-api";
 
 export interface LanguageDescriptor {
   id: string;
@@ -124,6 +124,8 @@ export interface LanguageDescriptor {
 }
 
 export interface LanguageCatalogResponse {
+  provider?: SandboxMode;
+  enabled?: boolean;
   sandboxMode: SandboxMode;
   executionEnabled: boolean;
   sandboxReason: string;
