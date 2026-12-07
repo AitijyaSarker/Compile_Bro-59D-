@@ -120,26 +120,26 @@ export function MultiLanguageStudio() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 sm:p-6">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-4 sm:p-6">
       {/* Sandbox Availability Disclosure Banner */}
       {!loadingCatalog && catalog && !catalog.executionEnabled && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#d29922]/40 bg-[#d29922]/10 px-4 py-3 text-xs text-[#e3b341]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f59e0b]/35 bg-[#f59e0b]/10 px-4 py-3 text-xs text-[#fcd34d]"
         >
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-semibold text-[#f0f6fc]">
+              <p className="font-semibold text-white">
                 Execution Disabled — Verified Container Sandbox Required
               </p>
-              <p className="mt-0.5 text-[#d2a8ff] text-xs opacity-90">{catalog.sandboxReason}</p>
+              <p className="mt-0.5 text-xs text-[#fde68a]/85">{catalog.sandboxReason}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="inline-flex items-center gap-1.5 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs font-medium text-[#e6edf3] hover:border-[#8b949e]"
+            className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#090b10] px-3 py-1.5 text-xs font-medium text-[#f3f4f6] transition-colors hover:border-white/20"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh Status
@@ -150,7 +150,7 @@ export function MultiLanguageStudio() {
       {catalogError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-[#f85149]/40 bg-[#f85149]/10 px-4 py-3 text-xs text-[#ff7b72]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[#ef4444]/35 bg-[#ef4444]/10 px-4 py-3 text-xs text-[#fca5a5]"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -159,7 +159,7 @@ export function MultiLanguageStudio() {
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs text-[#e6edf3]"
+            className="cb-focus-ring rounded-md border border-white/10 bg-[#090b10] px-3 py-1 text-xs text-[#f3f4f6]"
           >
             Retry
           </button>
@@ -168,10 +168,10 @@ export function MultiLanguageStudio() {
 
       <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Pane: Language Selector & Editor */}
-        <section className="flex flex-col rounded-lg border border-[#30363d] bg-[#161b22] lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#30363d] px-4 py-2.5">
+        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <label htmlFor="language-select" className="text-xs font-medium text-[#8b949e]">
+              <label htmlFor="language-select" className="text-xs font-medium text-[#9ca3af]">
                 Language:
               </label>
               <select
@@ -179,7 +179,7 @@ export function MultiLanguageStudio() {
                 value={selectedLangId}
                 onChange={(e) => handleLanguageChange(e.target.value)}
                 disabled={loadingCatalog || supportedLanguages.length === 0}
-                className="rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs text-[#e6edf3] focus:border-[#58a6ff] focus:outline-none"
+                className="cb-focus-ring rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1 text-xs text-[#f3f4f6]"
               >
                 <optgroup label="Supported Languages">
                   {supportedLanguages.map((lang) => (
@@ -275,12 +275,12 @@ export function MultiLanguageStudio() {
         {/* Right Pane: Standard Input & Execution Output */}
         <section className="flex flex-col gap-4 lg:col-span-5">
           {/* Standard Input (stdin) */}
-          <div className="flex flex-col rounded-lg border border-[#30363d] bg-[#161b22]">
-            <div className="flex items-center justify-between border-b border-[#30363d] px-4 py-2">
-              <label htmlFor="stdin-input" className="text-xs font-medium text-[#c9d1d9]">
+          <div className="cb-panel flex flex-col overflow-hidden rounded-xl">
+            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2">
+              <label htmlFor="stdin-input" className="text-xs font-medium text-[#e5e7eb]">
                 Standard Input (stdin)
               </label>
-              <span className="font-mono text-[11px] text-[#8b949e]">Optional</span>
+              <span className="font-mono text-[11px] text-[#6b7280]">Optional</span>
             </div>
             <textarea
               id="stdin-input"
@@ -289,22 +289,22 @@ export function MultiLanguageStudio() {
               onChange={(e) => setStdin(e.target.value)}
               placeholder="Enter program stdin lines here..."
               rows={4}
-              className="w-full resize-y rounded-b-lg bg-[#0d1117] p-3 font-mono text-xs text-[#e6edf3] placeholder-[#6e7681] focus:outline-none"
+              className="w-full resize-y bg-[#090b10] p-3 font-mono text-xs text-[#f3f4f6] placeholder-[#6b7280] focus:outline-none"
             />
           </div>
 
           {/* Output & Errors Panel */}
-          <div className="flex flex-1 flex-col rounded-lg border border-[#30363d] bg-[#161b22]">
-            <div className="flex items-center justify-between border-b border-[#30363d] px-4 py-2.5">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#c9d1d9]">
-                <Terminal className="h-3.5 w-3.5 text-[#58a6ff]" />
+          <div className="cb-panel flex flex-1 flex-col overflow-hidden rounded-xl">
+            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#e5e7eb]">
+                <Terminal className="h-3.5 w-3.5 text-[#06b6d4]" />
                 <span>Execution Output</span>
               </div>
               <button
                 type="button"
                 onClick={handleClearOutput}
                 disabled={!result && !execError}
-                className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#0d1117] px-2 py-1 text-[11px] text-[#8b949e] hover:text-[#e6edf3] disabled:opacity-40"
+                className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2 py-1 text-[11px] text-[#9ca3af] transition-colors hover:text-[#f3f4f6] disabled:opacity-40"
               >
                 <Trash2 className="h-3 w-3" />
                 Clear Output

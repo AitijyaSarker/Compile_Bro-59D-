@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BarChart3, Code2, Trophy } from "lucide-react";
+import { BarChart3, Code2, Terminal, Trophy } from "lucide-react";
 import { CompilerStudio } from "./components/CompilerStudio";
 import { GameMode } from "./components/game/GameMode";
 import { AlgorithmVisualizer } from "./components/visualizer/AlgorithmVisualizer";
@@ -13,6 +13,16 @@ function getInitialWorkspace(): AppWorkspace {
   }
   return "compiler";
 }
+
+const WORKSPACES: ReadonlyArray<{
+  id: AppWorkspace;
+  label: string;
+  icon: typeof Code2;
+}> = [
+  { id: "compiler", label: "Compiler Studio", icon: Code2 },
+  { id: "visualizer", label: "Algorithm Visualizer", icon: BarChart3 },
+  { id: "game", label: "Game Mode", icon: Trophy },
+];
 
 export function App() {
   const [workspace, setWorkspace] = useState<AppWorkspace>(getInitialWorkspace);
@@ -33,66 +43,60 @@ export function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0d1117] text-[#e6edf3]">
-      {/* Platform-Level Navigation */}
+    <div className="flex min-h-screen flex-col bg-[#090b10] text-[#f3f4f6]">
+      {/* Unified Platform Shell */}
       <nav
         aria-label="Primary Workspace Navigation"
-        className="border-b border-[#30363d] bg-[#0d1117] px-4 py-2 sm:px-6"
+        className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#090b10]/90 px-4 py-2.5 backdrop-blur-md sm:px-6"
       >
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-[#8b949e]">
-            <span className="font-semibold text-[#f0f6fc]">CompileBRO</span>
-            <span aria-hidden="true">/</span>
-            <span>Platform</span>
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+          {/* Brand Mark */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3b82f6]/35 bg-[#3b82f6]/10 text-[#60a5fa] shadow-inner shadow-[#3b82f6]/15">
+              <Terminal className="h-4 w-4" />
+            </div>
+            <div className="leading-tight">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold tracking-tight text-white">
+                  CompileBRO
+                </span>
+                <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#9ca3af] sm:inline-block">
+                  IDE &amp; Learn
+                </span>
+              </div>
+              <p className="hidden text-[11px] text-[#6b7280] sm:block">
+                Compile. Visualize. Learn. Compete.
+              </p>
+            </div>
           </div>
 
+          {/* Workspace Switcher */}
           <div
             role="tablist"
             aria-label="Workspaces"
-            className="flex rounded-md border border-[#30363d] bg-[#161b22] p-0.5 text-xs"
+            className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0f131b] p-1 text-xs"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspace === "compiler"}
-              onClick={() => switchWorkspace("compiler")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
-                workspace === "compiler"
-                  ? "bg-[#1f6feb] text-white"
-                  : "text-[#8b949e] hover:text-[#e6edf3]"
-              }`}
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              Compiler Studio
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspace === "visualizer"}
-              onClick={() => switchWorkspace("visualizer")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
-                workspace === "visualizer"
-                  ? "bg-[#1f6feb] text-white"
-                  : "text-[#8b949e] hover:text-[#e6edf3]"
-              }`}
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Algorithm Visualizer
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspace === "game"}
-              onClick={() => switchWorkspace("game")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
-                workspace === "game"
-                  ? "bg-[#1f6feb] text-white"
-                  : "text-[#8b949e] hover:text-[#e6edf3]"
-              }`}
-            >
-              <Trophy className="h-3.5 w-3.5" />
-              Game Mode
-            </button>
+            {WORKSPACES.map((item) => {
+              const Icon = item.icon;
+              const active = workspace === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchWorkspace(item.id)}
+                  className={`cb-focus-ring flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-all duration-150 ${
+                    active
+                      ? "bg-[#2563eb] text-white shadow-sm shadow-[#2563eb]/30"
+                      : "text-[#9ca3af] hover:bg-white/[0.04] hover:text-[#f3f4f6]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </nav>

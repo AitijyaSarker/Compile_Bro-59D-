@@ -221,86 +221,67 @@ export function CompilerStudio() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0d1117] text-[#e6edf3]">
-      {/* Top Navigation / Mode Header */}
-      <header className="border-b border-[#30363d] bg-[#161b22] px-4 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#30363d] bg-[#0d1117] text-[#58a6ff]">
-              <Terminal className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-semibold tracking-tight text-[#f0f6fc]">
-                  CompileBRO
-                </span>
-                <span className="rounded border border-[#30363d] bg-[#0d1117] px-1.5 py-0.5 text-[11px] font-medium text-[#8b949e]">
-                  Compiler Studio
-                </span>
-              </div>
-              <p className="text-xs text-[#8b949e]">Compile. Visualize. Learn. Compete.</p>
-            </div>
+    <div className="flex flex-1 flex-col bg-[#090b10] text-[#f3f4f6]">
+      {/* Studio Command Bar */}
+      <header className="border-b border-white/[0.06] bg-[#0f131b]/70 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+          {/* Mode Switcher */}
+          <div
+            className="flex flex-wrap rounded-lg border border-white/[0.08] bg-[#090b10] p-1 text-xs"
+            role="tablist"
+            aria-label="Compiler Studio Modes"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "modeA"}
+              onClick={() => setMode("modeA")}
+              className={`cb-focus-ring flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-all duration-150 ${
+                mode === "modeA"
+                  ? "bg-[#161b26] text-white shadow-sm ring-1 ring-white/10"
+                  : "text-[#9ca3af] hover:text-[#f3f4f6]"
+              }`}
+            >
+              <Cpu className="h-3.5 w-3.5 text-[#06b6d4]" />
+              Mode A: Custom Compiler
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "modeB"}
+              onClick={() => setMode("modeB")}
+              className={`cb-focus-ring flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-all duration-150 ${
+                mode === "modeB"
+                  ? "bg-[#161b26] text-white shadow-sm ring-1 ring-white/10"
+                  : "text-[#9ca3af] hover:text-[#f3f4f6]"
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5 text-[#8b5cf6]" />
+              Mode B: Multi-Language
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Mode Switcher */}
-            <div
-              className="flex rounded-md border border-[#30363d] bg-[#0d1117] p-0.5 text-xs"
-              role="tablist"
-              aria-label="Compiler Studio Modes"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "modeA"}
-                onClick={() => setMode("modeA")}
-                className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
-                  mode === "modeA"
-                    ? "bg-[#1f6feb] text-white"
-                    : "text-[#8b949e] hover:text-[#e6edf3]"
-                }`}
-              >
-                <Cpu className="h-3.5 w-3.5" />
-                Mode A: Custom Compiler
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "modeB"}
-                onClick={() => setMode("modeB")}
-                className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
-                  mode === "modeB"
-                    ? "bg-[#1f6feb] text-white"
-                    : "text-[#8b949e] hover:text-[#e6edf3]"
-                }`}
-              >
-                <Code2 className="h-3.5 w-3.5" />
-                Mode B: Multi-Language
-              </button>
-            </div>
-
-            {/* Backend Status Pill */}
-            <div
-              className="flex items-center gap-1.5 rounded-full border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs"
-              aria-label="Backend status"
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  !health.checked
-                    ? "bg-[#8b949e]"
-                    : health.ok && health.compilerAvailable
-                      ? "bg-[#3fb950]"
-                      : "bg-[#f85149]"
-                }`}
-              />
-              <span className="text-[#8b949e]">
-                {!health.checked
-                  ? "Checking API..."
+          {/* Backend Status Pill */}
+          <div
+            className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#090b10] px-3 py-1 text-xs"
+            aria-label="Backend status"
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                !health.checked
+                  ? "bg-[#6b7280]"
                   : health.ok && health.compilerAvailable
-                    ? "Compiler Ready"
-                    : "API Offline"}
-              </span>
-            </div>
+                    ? "bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                    : "bg-[#ef4444]"
+              }`}
+            />
+            <span className="text-[#9ca3af]">
+              {!health.checked
+                ? "Checking API..."
+                : health.ok && health.compilerAvailable
+                  ? "Compiler Ready"
+                  : "API Offline"}
+            </span>
           </div>
         </div>
       </header>
@@ -309,19 +290,22 @@ export function CompilerStudio() {
         <MultiLanguageStudio />
       ) : (
         /* Main Split Workspace (Mode A) */
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
         {/* Left Pane: Source Editor */}
-        <section className="flex flex-col rounded-lg border border-[#30363d] bg-[#161b22] lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#30363d] px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <label htmlFor="preset-select" className="text-xs font-medium text-[#8b949e]">
+        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="hidden rounded border border-white/10 bg-[#090b10] px-2 py-0.5 font-mono text-[11px] text-[#06b6d4] sm:inline-block">
+                main.cb
+              </span>
+              <label htmlFor="preset-select" className="text-xs font-medium text-[#9ca3af]">
                 Example:
               </label>
               <select
                 id="preset-select"
                 value={selectedPreset}
                 onChange={(e) => handlePresetChange(e.target.value)}
-                className="rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs text-[#e6edf3] focus:border-[#58a6ff] focus:outline-none"
+                className="cb-focus-ring rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1 text-xs text-[#f3f4f6] transition-colors hover:border-white/20"
               >
                 {CODE_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.id}>
@@ -336,7 +320,7 @@ export function CompilerStudio() {
                 type="button"
                 onClick={handleClear}
                 disabled={isCompiling}
-                className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs font-medium text-[#8b949e] hover:border-[#8b949e] hover:text-[#e6edf3] disabled:opacity-50"
+                className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1.5 text-xs font-medium text-[#9ca3af] transition-colors hover:border-white/20 hover:text-[#f3f4f6] disabled:opacity-45"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Clear
@@ -345,7 +329,7 @@ export function CompilerStudio() {
                 type="button"
                 onClick={handleCompile}
                 disabled={isCompiling}
-                className="inline-flex items-center gap-1.5 rounded bg-[#238636] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#2ea043] focus:outline-none focus:ring-2 focus:ring-[#3fb950] disabled:cursor-wait disabled:opacity-70"
+                className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md bg-[#059669] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#059669]/25 transition-all hover:bg-[#10b981] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
               >
                 {isCompiling ? (
                   <>
@@ -362,7 +346,7 @@ export function CompilerStudio() {
             </div>
           </div>
 
-          <div className="relative min-h-[380px] flex-1 overflow-hidden rounded-b-lg bg-[#0d1117]">
+          <div className="relative min-h-[380px] flex-1 overflow-hidden bg-[#090b10]">
             <Editor
               height="480px"
               defaultLanguage="c"
@@ -382,22 +366,28 @@ export function CompilerStudio() {
                   aria-label="Mini-language source code editor"
                   value={source}
                   onChange={(e) => handleSourceChange(e.target.value)}
-                  className="h-[480px] w-full resize-none bg-[#0d1117] p-4 font-mono text-sm text-[#e6edf3] focus:outline-none"
+                  className="h-[480px] w-full resize-none bg-[#090b10] p-4 font-mono text-sm text-[#f3f4f6] focus:outline-none"
                   spellCheck={false}
                 />
               }
             />
           </div>
+          <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#0f131b] px-4 py-1.5 text-[11px] text-[#6b7280]">
+            <span>CompileBRO C-Subset</span>
+            <span className="font-mono">
+              {source.split("\n").length} lines · {source.length} chars
+            </span>
+          </div>
         </section>
 
         {/* Right Pane: Pipeline Output */}
-        <section className="flex flex-col rounded-lg border border-[#30363d] bg-[#161b22] lg:col-span-6">
+        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-6">
           {/* Status Banner */}
-          <div className="border-b border-[#30363d] px-4 py-2.5">
+          <div className="border-b border-white/[0.08] bg-[#161b26]/50 px-4 py-2.5">
             {networkError ? (
               <div
                 role="alert"
-                className="flex items-center gap-2 rounded-md border border-[#f85149]/40 bg-[#f85149]/10 px-3 py-2 text-xs text-[#ff7b72]"
+                className="flex items-center gap-2 rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#fca5a5]"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>API Error: {networkError}</span>
@@ -405,10 +395,10 @@ export function CompilerStudio() {
             ) : result ? (
               <div
                 role="status"
-                className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs ${
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
                   result.success
-                    ? "border-[#3fb950]/40 bg-[#3fb950]/10 text-[#7ee787]"
-                    : "border-[#f85149]/40 bg-[#f85149]/10 text-[#ff7b72]"
+                    ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#6ee7b7]"
+                    : "border-[#ef4444]/35 bg-[#ef4444]/10 text-[#fca5a5]"
                 }`}
               >
                 <div className="flex items-center gap-2 font-medium">
@@ -429,21 +419,21 @@ export function CompilerStudio() {
                     </>
                   )}
                 </div>
-                <span className="font-mono text-[11px] opacity-80">
+                <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[11px] opacity-90">
                   {result.executionTimeMs} ms
                 </span>
               </div>
             ) : (
-              <div className="flex items-center justify-between text-xs text-[#8b949e]">
+              <div className="flex items-center justify-between text-xs text-[#9ca3af]">
                 <span>Compiler Pipeline Inspector</span>
-                <span>Click Compile to run Flex + Bison + TAC</span>
+                <span className="text-[#6b7280]">Click Compile to run Flex + Bison + TAC</span>
               </div>
             )}
           </div>
 
           {/* Stage Tabs */}
           <div
-            className="flex gap-1 overflow-x-auto border-b border-[#30363d] px-3 pt-2"
+            className="flex gap-1 overflow-x-auto border-b border-white/[0.08] bg-[#0f131b] px-3 pt-2"
             role="tablist"
             aria-label="Compiler Output Stages"
           >
@@ -456,15 +446,21 @@ export function CompilerStudio() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pb-2 text-xs font-medium transition-colors ${
+                  className={`cb-focus-ring flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pb-2 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[#58a6ff] text-[#f0f6fc]"
-                      : "border-transparent text-[#8b949e] hover:text-[#e6edf3]"
+                      ? "border-[#3b82f6] text-white"
+                      : "border-transparent text-[#9ca3af] hover:text-[#f3f4f6]"
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.badge !== undefined && (
-                    <span className="rounded-full bg-[#21262d] px-1.5 py-0.2 font-mono text-[10px] text-[#c9d1d9]">
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                        active
+                          ? "bg-[#3b82f6]/20 text-[#93c5fd]"
+                          : "bg-white/[0.06] text-[#9ca3af]"
+                      }`}
+                    >
                       {tab.badge}
                     </span>
                   )}

@@ -60,12 +60,12 @@ export function ChallengePlayer({
   }
 
   return (
-    <div className="rounded-lg border border-[#30363d] bg-[#161b22] p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#30363d] pb-3">
+    <div className="cb-panel cb-animate-in rounded-xl p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#30363d] bg-[#0d1117] px-3 py-1.5 text-xs font-medium text-[#e6edf3] hover:border-[#58a6ff]"
+          className="cb-focus-ring inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#090b10] px-3 py-1.5 text-xs font-medium text-[#e5e7eb] transition-colors hover:border-white/20 hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Challenges
@@ -73,13 +73,13 @@ export function ChallengePlayer({
 
         <div className="flex items-center gap-2 text-xs">
           {isDaily && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#d29922]/50 bg-[#d29922]/15 px-2.5 py-0.5 font-medium text-[#d29922]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#f59e0b]/35 bg-[#f59e0b]/12 px-2.5 py-0.5 font-medium text-[#fcd34d]">
               <Flame className="h-3.5 w-3.5" />
               Daily Bonus (+50% XP, +15 Gems)
             </span>
           )}
           {completed && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#238636]/50 bg-[#238636]/15 px-2.5 py-0.5 font-medium text-[#3fb950]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#10b981]/35 bg-[#10b981]/12 px-2.5 py-0.5 font-medium text-[#6ee7b7]">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Already Completed
             </span>
@@ -88,25 +88,25 @@ export function ChallengePlayer({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-[#f0f6fc]">{challenge.title}</h2>
+        <h2 className="text-lg font-semibold text-white">{challenge.title}</h2>
         {!completed && (
           <div className="flex items-center gap-2 text-xs" data-testid="projected-reward">
-            <span className="inline-flex items-center gap-1 rounded bg-[#0d1117] px-2 py-1 text-[#58a6ff]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#3b82f6]/30 bg-[#3b82f6]/10 px-2.5 py-1 text-[#93c5fd]">
               <Sparkles className="h-3.5 w-3.5" />
               {projectedXp} XP
               {hintsRevealedCount > 0 ? ` (-${Math.min(50, hintsRevealedCount * 10)}%)` : ""}
             </span>
-            <span className="inline-flex items-center gap-1 rounded bg-[#0d1117] px-2 py-1 text-[#d29922]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-2.5 py-1 text-[#fcd34d]">
               <Gem className="h-3.5 w-3.5" />
               {projectedGems} Gems
             </span>
           </div>
         )}
       </div>
-      <p className="mt-2 text-sm text-[#e6edf3]">{challenge.prompt}</p>
+      <p className="mt-2 text-sm leading-relaxed text-[#e5e7eb]">{challenge.prompt}</p>
 
       {challenge.input && (
-        <div className="mt-3 rounded-md border border-[#30363d] bg-[#0d1117] px-3 py-2 font-mono text-xs text-[#8b949e]">
+        <div className="mt-3 rounded-lg border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 font-mono text-xs text-[#9ca3af]">
           Input: [{challenge.input.join(", ")}]
           {challenge.target !== undefined ? ` | Target: ${challenge.target}` : ""}
         </div>
@@ -123,10 +123,10 @@ export function ChallengePlayer({
               role="radio"
               aria-checked={isSelected}
               onClick={() => handleSelectOption(option)}
-              className={`flex w-full items-center justify-between rounded-md border px-4 py-2.5 text-left text-sm transition-colors ${
+              className={`cb-focus-ring flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left text-sm transition-all duration-150 ${
                 isSelected
-                  ? "border-[#1f6feb] bg-[#1f6feb]/15 text-[#f0f6fc]"
-                  : "border-[#30363d] bg-[#0d1117] text-[#e6edf3] hover:border-[#8b949e]"
+                  ? "border-[#3b82f6] bg-[#2563eb]/15 text-white shadow-sm shadow-[#2563eb]/15"
+                  : "border-white/[0.08] bg-[#090b10]/80 text-[#e5e7eb] hover:border-white/20 hover:bg-[#161b26]"
               }`}
             >
               <span>{option}</span>
@@ -141,7 +141,7 @@ export function ChallengePlayer({
           type="button"
           disabled={!hasMoreTips}
           onClick={() => onRevealHint(challenge.id)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#30363d] bg-[#0d1117] px-3 py-2 text-xs font-medium text-[#d29922] hover:border-[#d29922] disabled:cursor-not-allowed disabled:opacity-50"
+          className="cb-focus-ring inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#090b10] px-3.5 py-2 text-xs font-medium text-[#fcd34d] transition-colors hover:border-[#f59e0b]/50 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Lightbulb className="h-3.5 w-3.5" />
           {hasMoreTips
@@ -155,7 +155,7 @@ export function ChallengePlayer({
           type="button"
           disabled={!selectedOption}
           onClick={() => onSubmitAnswer(challenge.id, selectedOption)}
-          className="rounded-md bg-[#238636] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2ea043] disabled:cursor-not-allowed disabled:opacity-50"
+          className="cb-focus-ring rounded-lg bg-[#059669] px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-[#059669]/25 transition-all hover:bg-[#10b981] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
         >
           Submit Answer
         </button>

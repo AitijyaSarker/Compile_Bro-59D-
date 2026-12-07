@@ -64,7 +64,7 @@ export function VisualizerControls({
   const atEnd = totalSteps === 0 || stepIndex >= totalSteps - 1;
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5">
+    <div className="cb-panel space-y-3 rounded-xl p-4">
       {/* Transport Controls & Speed */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -73,7 +73,7 @@ export function VisualizerControls({
             onClick={onPrev}
             disabled={atStart || isPlaying}
             aria-label="Previous step"
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs font-medium text-[#c9d1d9] hover:border-[#8b949e] hover:text-[#f0f6fc] disabled:cursor-not-allowed disabled:opacity-40"
+            className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1.5 text-xs font-medium text-[#e5e7eb] transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Prev
@@ -84,7 +84,7 @@ export function VisualizerControls({
             onClick={onPlayPause}
             disabled={!isPlaying && atEnd}
             aria-label={isPlaying ? "Pause" : "Play"}
-            className="inline-flex items-center gap-1.5 rounded bg-[#238636] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#2ea043] disabled:cursor-not-allowed disabled:bg-[#21262d] disabled:text-[#8b949e]"
+            className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md bg-[#059669] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#059669]/25 transition-all hover:bg-[#10b981] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-[#6b7280]"
           >
             {isPlaying ? (
               <>
@@ -104,7 +104,7 @@ export function VisualizerControls({
             onClick={onNext}
             disabled={atEnd || isPlaying}
             aria-label="Next step"
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs font-medium text-[#c9d1d9] hover:border-[#8b949e] hover:text-[#f0f6fc] disabled:cursor-not-allowed disabled:opacity-40"
+            className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1.5 text-xs font-medium text-[#e5e7eb] transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
             <ChevronRight className="h-3.5 w-3.5" />
@@ -115,7 +115,7 @@ export function VisualizerControls({
             onClick={onReset}
             disabled={atStart && !isPlaying}
             aria-label="Reset"
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1.5 text-xs font-medium text-[#8b949e] hover:border-[#8b949e] hover:text-[#e6edf3] disabled:cursor-not-allowed disabled:opacity-40"
+            className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1.5 text-xs font-medium text-[#9ca3af] transition-colors hover:border-white/20 hover:text-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset

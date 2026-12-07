@@ -21,19 +21,25 @@ function AlgorithmCard({
       type="button"
       onClick={() => onSelect(algo.id)}
       aria-pressed={selected}
-      className={`w-full rounded-md border p-2.5 text-left transition-colors ${
+      className={`cb-focus-ring w-full rounded-lg border p-2.5 text-left transition-all duration-150 ${
         selected
-          ? "border-[#58a6ff] bg-[#1f6feb]/15 text-[#f0f6fc]"
-          : "border-[#30363d] bg-[#0d1117] text-[#c9d1d9] hover:border-[#8b949e] hover:bg-[#1f242c]"
+          ? "border-[#3b82f6]/70 bg-[#2563eb]/15 text-white shadow-sm shadow-[#2563eb]/15"
+          : "border-white/[0.08] bg-[#090b10]/70 text-[#e5e7eb] hover:border-white/20 hover:bg-[#161b26]"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold">{algo.name}</span>
-        <span className="rounded bg-[#21262d] px-1.5 py-0.5 font-mono text-[10px] text-[#79c0ff]">
+        <span
+          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
+            selected
+              ? "bg-[#3b82f6]/25 text-[#93c5fd]"
+              : "bg-white/[0.06] text-[#67e8f9]"
+          }`}
+        >
           {algo.timeComplexity.average}
         </span>
       </div>
-      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#8b949e]">
+      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#9ca3af]">
         {algo.shortDescription}
       </p>
     </button>
@@ -47,11 +53,11 @@ export function AlgorithmSelector({ selectedId, onSelect }: AlgorithmSelectorPro
   return (
     <aside
       aria-label="Algorithm Selection"
-      className="flex flex-col gap-4 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5"
+      className="cb-panel flex flex-col gap-4 rounded-xl p-4"
     >
       <div>
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8b949e]">
-          <ArrowDownUp className="h-3.5 w-3.5 text-[#58a6ff]" />
+        <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          <ArrowDownUp className="h-3.5 w-3.5 text-[#3b82f6]" />
           <span>Sorting ({sorting.length})</span>
         </div>
         <div className="space-y-2">
@@ -66,9 +72,9 @@ export function AlgorithmSelector({ selectedId, onSelect }: AlgorithmSelectorPro
         </div>
       </div>
 
-      <div className="border-t border-[#30363d] pt-3">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8b949e]">
-          <Search className="h-3.5 w-3.5 text-[#3fb950]" />
+      <div className="border-t border-white/[0.08] pt-3.5">
+        <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          <Search className="h-3.5 w-3.5 text-[#10b981]" />
           <span>Searching ({searching.length})</span>
         </div>
         <div className="space-y-2">
