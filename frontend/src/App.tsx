@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { BarChart3, Code2 } from "lucide-react";
+import { BarChart3, Code2, Trophy } from "lucide-react";
 import { CompilerStudio } from "./components/CompilerStudio";
+import { GameMode } from "./components/game/GameMode";
 import { AlgorithmVisualizer } from "./components/visualizer/AlgorithmVisualizer";
 
-export type AppWorkspace = "compiler" | "visualizer";
+export type AppWorkspace = "compiler" | "visualizer" | "game";
 
 function getInitialWorkspace(): AppWorkspace {
-  if (typeof window !== "undefined" && window.location.hash === "#visualizer") {
-    return "visualizer";
+  if (typeof window !== "undefined") {
+    if (window.location.hash === "#visualizer") return "visualizer";
+    if (window.location.hash === "#game") return "game";
   }
   return "compiler";
 }
@@ -26,7 +28,7 @@ export function App() {
   function switchWorkspace(next: AppWorkspace) {
     setWorkspace(next);
     if (typeof window !== "undefined") {
-      window.location.hash = next === "visualizer" ? "#visualizer" : "#compiler";
+      window.location.hash = `#${next}`;
     }
   }
 
@@ -77,16 +79,33 @@ export function App() {
               <BarChart3 className="h-3.5 w-3.5" />
               Algorithm Visualizer
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspace === "game"}
+              onClick={() => switchWorkspace("game")}
+              className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-medium transition-colors ${
+                workspace === "game"
+                  ? "bg-[#1f6feb] text-white"
+                  : "text-[#8b949e] hover:text-[#e6edf3]"
+              }`}
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              Game Mode
+            </button>
           </div>
         </div>
       </nav>
 
-      {/* Keep both workspaces mounted so switching never resets compiler state */}
+      {/* Keep workspaces mounted so switching never resets state */}
       <div className={workspace === "compiler" ? "flex flex-1 flex-col" : "hidden"}>
         <CompilerStudio />
       </div>
       <div className={workspace === "visualizer" ? "flex flex-1 flex-col" : "hidden"}>
         <AlgorithmVisualizer />
+      </div>
+      <div className={workspace === "game" ? "flex flex-1 flex-col" : "hidden"}>
+        <GameMode />
       </div>
     </div>
   );
