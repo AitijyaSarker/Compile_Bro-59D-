@@ -4,7 +4,7 @@
 
 CompileBRO is an interactive programming education platform combined with a university **Compiler Construction Lab** project (Metropolitan University, Bangladesh — Department of CSE).
 
-> **Project Status:** Phase 1 (Repository Structure, Build System, and Setup Documentation) is complete. Compiler and web platform modules will be implemented in subsequent phases.
+> **Project Status:** Phase 1 (Structure), Phase 2 (Flex/Bison Custom Compiler), Phase 3 (Backend API & Compiler Studio Mode A), and Phase 4 Safe Foundation (Language Registry, Fail-Closed Execution API, and Compiler Studio Mode B UI) are complete. Live multi-language container execution remains disabled until Docker is installed, reviewed, and approved. Learning modules (Visualizer, Game, Contest, Exam) are planned for Phase 5+.
 
 ---
 
@@ -81,6 +81,46 @@ mingw32-make test
 # Clean generated build artifacts
 mingw32-make clean
 ```
+
+---
+
+## Running Backend API & Compiler Studio (Phase 3)
+
+### 1. Build the Custom Compiler First
+```powershell
+mingw32-make all
+```
+
+### 2. Start the Backend API (`server/`)
+```powershell
+cd server
+npm install
+npm run dev
+# Server listens on http://localhost:4000
+```
+
+### 3. Start the Frontend (`frontend/`)
+In a second PowerShell terminal:
+```powershell
+cd frontend
+npm install
+npm run dev
+# Vite dev server listens on http://localhost:5173 (proxies /api -> http://localhost:4000)
+```
+
+### 4. Run All Tests
+```powershell
+# Custom compiler C/Flex/Bison suite (17 tests)
+mingw32-make test
+
+# Backend API tests (29 tests)
+cd server; npm test
+
+# Frontend integration tests (6 tests)
+cd frontend; npm test
+```
+
+See [docs/API.md](docs/API.md) for endpoint contracts, environment variables, and security limitations.
 
 ---
 
