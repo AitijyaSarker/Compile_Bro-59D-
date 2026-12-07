@@ -35,7 +35,11 @@ const LIVE_DEBOUNCE_MS = 350;
 
 type StudioMode = "modeA" | "modeB";
 
-export function CompilerStudio() {
+interface CompilerStudioProps {
+  editorTheme?: "vs-dark" | "light";
+}
+
+export function CompilerStudio({ editorTheme = "vs-dark" }: CompilerStudioProps) {
   const [mode, setMode] = useState<StudioMode>("modeA");
   const [source, setSource] = useState<string>(CODE_PRESETS[0].code);
   const [selectedPreset, setSelectedPreset] = useState<string>(CODE_PRESETS[0].id);
@@ -287,7 +291,7 @@ export function CompilerStudio() {
       </header>
 
       {mode === "modeB" ? (
-        <MultiLanguageStudio />
+        <MultiLanguageStudio editorTheme={editorTheme} />
       ) : (
         /* Main Split Workspace (Mode A) */
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
@@ -350,7 +354,7 @@ export function CompilerStudio() {
             <Editor
               height="480px"
               defaultLanguage="c"
-              theme="vs-dark"
+              theme={editorTheme}
               value={source}
               onChange={(val) => handleSourceChange(val ?? "")}
               options={{

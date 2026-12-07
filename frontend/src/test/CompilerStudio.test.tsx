@@ -577,15 +577,11 @@ describe("Compiler Studio — Mode A Integration", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Mode B: Multi-Language/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Cloud Sandbox Ready")).toBeInTheDocument();
+      expect(screen.getByLabelText(/Language:/i)).not.toBeDisabled();
     });
+    expect(langCalls).toBe(1);
+    expect(screen.queryByText(/Cloud Sandbox Ready/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sandbox Required/i)).not.toBeInTheDocument();
-
-    // Refresh Status triggers reload
-    fireEvent.click(screen.getByRole("button", { name: /Refresh Status/i }));
-    await waitFor(() => {
-      expect(langCalls).toBe(2);
-    });
 
     // Switch to C++, run and verify Compilation Error
     fireEvent.change(screen.getByLabelText(/Language:/i), { target: { value: "cpp" } });

@@ -20,7 +20,13 @@ import type {
 
 const FALLBACK_STARTER = `// Select a language once the backend language registry loads.\n`;
 
-export function MultiLanguageStudio() {
+interface MultiLanguageStudioProps {
+  editorTheme?: "vs-dark" | "light";
+}
+
+type ModeBTab = "output" | "compiler" | "stdin";
+
+export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageStudioProps) {
   const [catalog, setCatalog] = useState<LanguageCatalogResponse | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
@@ -28,6 +34,7 @@ export function MultiLanguageStudio() {
   const [selectedLangId, setSelectedLangId] = useState<string>("python");
   const [codeByLang, setCodeByLang] = useState<Record<string, string>>({});
   const [stdin, setStdin] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<ModeBTab>("output");
 
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<MultiLangExecuteResult | null>(null);
@@ -109,6 +116,7 @@ export function MultiLanguageStudio() {
         stdin,
       });
       setResult(res);
+      setActiveTab(!res.compileSuccess && res.compileError ? "compiler" : "output");
     } catch (err) {
       setResult(null);
       setExecError(
@@ -121,32 +129,6 @@ export function MultiLanguageStudio() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-4 sm:p-6">
-      {/* Cloud Sandbox Ready Banner */}
-      {!loadingCatalog && catalog && catalog.executionEnabled && catalog.sandboxMode === "judge0-api" && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#10b981]/35 bg-[#10b981]/10 px-4 py-3 text-xs text-[#6ee7b7]"
-        >
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="font-semibold text-white">Cloud Sandbox Ready</p>
-              <p className="mt-0.5 text-xs text-[#a7f3d0]/90">
-                Remote execution active for {supportedLanguages.length} languages.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void loadCatalog()}
-            className="cb-focus-ring inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#090b10] px-3 py-1.5 text-xs font-medium text-[#f3f4f6] transition-colors hover:border-white/20"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh Status
-          </button>
-        </div>
-      )}
-
       {/* Sandbox Availability Disclosure Banner */}
       {!loadingCatalog && catalog && !catalog.executionEnabled && (
         <div
@@ -198,7 +180,7 @@ export function MultiLanguageStudio() {
 
       <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Pane: Language Selector & Editor */}
-        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-7">
+        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2.5">
             <div className="flex items-center gap-2">
               <label htmlFor="language-select" className="text-xs font-medium text-[#9ca3af]">
@@ -274,11 +256,11 @@ export function MultiLanguageStudio() {
             </div>
           </div>
 
-          <div className="relative min-h-[380px] flex-1 overflow-hidden rounded-b-lg bg-[#0d1117]">
+          <div className="relative min-h-[380px] flex-1 overflow-hidden bg-[#090b10]">
             <Editor
-              height="440px"
+              height="480px"
               language={activeLanguage?.monacoLanguage ?? "plaintext"}
-              theme="vs-dark"
+              theme={editorTheme}
               value={currentCode}
               onChange={(val) => handleCodeChange(val ?? "")}
               options={{
@@ -294,142 +276,240 @@ export function MultiLanguageStudio() {
                   aria-label="Multi-language code editor"
                   value={currentCode}
                   onChange={(e) => handleCodeChange(e.target.value)}
-                  className="h-[440px] w-full resize-none bg-[#0d1117] p-4 font-mono text-sm text-[#e6edf3] focus:outline-none"
+                  className="h-[480px] w-full resize-none bg-[#090b10] p-4 font-mono text-sm text-[#f3f4f6] focus:outline-none"
                   spellCheck={false}
                 />
               }
             />
           </div>
+          <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#0f131b] px-4 py-1.5 text-[11px] text-[#6b7280]">
+            <span>{activeLanguage?.name ?? "Multi-Language"}</span>
+            <span className="font-mono">
+              {currentCode.split("\n").length} lines · {currentCode.length} chars
+            </span>
+          </div>
         </section>
 
-        {/* Right Pane: Standard Input & Execution Output */}
-        <section className="flex flex-col gap-4 lg:col-span-5">
-          {/* Standard Input (stdin) */}
-          <div className="cb-panel flex flex-col overflow-hidden rounded-xl">
-            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2">
-              <label htmlFor="stdin-input" className="text-xs font-medium text-[#e5e7eb]">
-                Standard Input (stdin)
-              </label>
-              <span className="font-mono text-[11px] text-[#6b7280]">Optional</span>
-            </div>
-            <textarea
-              id="stdin-input"
-              aria-label="Standard input"
-              value={stdin}
-              onChange={(e) => setStdin(e.target.value)}
-              placeholder="Enter program stdin lines here..."
-              rows={4}
-              className="w-full resize-y bg-[#090b10] p-3 font-mono text-xs text-[#f3f4f6] placeholder-[#6b7280] focus:outline-none"
-            />
+        {/* Right Pane: Execution Inspector */}
+        <section className="cb-panel flex flex-col overflow-hidden rounded-xl lg:col-span-6">
+          {/* Status Banner */}
+          <div className="border-b border-white/[0.08] bg-[#161b26]/50 px-4 py-2.5">
+            {execError ? (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#fca5a5]"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>Execution Blocked / Error: {execError}</span>
+              </div>
+            ) : result ? (
+              <div
+                role="status"
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                  result.compileSuccess && result.exitCode === 0 && !result.timedOut
+                    ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#6ee7b7]"
+                    : "border-[#ef4444]/35 bg-[#ef4444]/10 text-[#fca5a5]"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-medium">
+                  {result.compileSuccess && result.exitCode === 0 && !result.timedOut ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>
+                    {result.timedOut
+                      ? "Execution timed out"
+                      : !result.compileSuccess
+                        ? "Compilation failed"
+                        : `Exit Code: ${result.exitCode ?? "N/A"}`}
+                  </span>
+                </div>
+                <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[11px] opacity-90">
+                  {result.executionTimeMs} ms | Sandbox: {result.sandboxMode}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between text-xs text-[#9ca3af]">
+                <span>Execution Inspector</span>
+                <span className="text-[#6b7280]">
+                  {executionEnabled
+                    ? `Click ${activeLanguage?.actionLabel ?? "Run"} to execute ${activeLanguage?.name ?? "code"}`
+                    : "Execution disabled until sandbox is active"}
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* Output & Errors Panel */}
-          <div className="cb-panel flex flex-1 flex-col overflow-hidden rounded-xl">
-            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#161b26]/70 px-4 py-2.5">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#e5e7eb]">
-                <Terminal className="h-3.5 w-3.5 text-[#06b6d4]" />
-                <span>Execution Output</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleClearOutput}
-                disabled={!result && !execError}
-                className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2 py-1 text-[11px] text-[#9ca3af] transition-colors hover:text-[#f3f4f6] disabled:opacity-40"
-              >
-                <Trash2 className="h-3 w-3" />
-                Clear Output
-              </button>
+          {/* Stage Tabs */}
+          <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0f131b] px-3 pt-2">
+            <div
+              className="flex gap-1 overflow-x-auto"
+              role="tablist"
+              aria-label="Execution Output Stages"
+            >
+              {(
+                [
+                  { id: "output", label: "Output" },
+                  {
+                    id: "compiler",
+                    label: "Compiler",
+                    badge: result && !result.compileSuccess ? 1 : undefined,
+                  },
+                  {
+                    id: "stdin",
+                    label: "Input (stdin)",
+                    badge: stdin.trim() ? "•" : undefined,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`cb-focus-ring flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pb-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-[#3b82f6] text-white"
+                        : "border-transparent text-[#9ca3af] hover:text-[#f3f4f6]"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {"badge" in tab && tab.badge !== undefined && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                          active
+                            ? "bg-[#3b82f6]/20 text-[#93c5fd]"
+                            : "bg-white/[0.06] text-[#9ca3af]"
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex-1 space-y-3 p-4 text-xs">
-              {execError && (
-                <div
-                  role="alert"
-                  className="rounded border border-[#f85149]/40 bg-[#f85149]/10 p-3 text-[#ff7b72]"
-                >
-                  <div className="flex items-center gap-2 font-medium">
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>Execution Blocked / Error</span>
+            <button
+              type="button"
+              onClick={handleClearOutput}
+              disabled={!result && !execError}
+              className="cb-focus-ring mb-1.5 inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10] px-2 py-1 text-[11px] text-[#9ca3af] transition-colors hover:text-[#f3f4f6] disabled:opacity-40"
+            >
+              <Trash2 className="h-3 w-3" />
+              Clear Output
+            </button>
+          </div>
+
+          {/* Tab Panel Content */}
+          <div className="flex-1 overflow-auto p-4 text-xs">
+            {/* Keep stdin mounted so tests & user edits persist across tab switches */}
+            <div className={activeTab === "stdin" ? "space-y-2" : "hidden"}>
+              <div className="flex items-center justify-between">
+                <label htmlFor="stdin-input" className="text-xs font-medium text-[#e5e7eb]">
+                  Standard Input (stdin)
+                </label>
+                <span className="font-mono text-[11px] text-[#6b7280]">Optional</span>
+              </div>
+              <textarea
+                id="stdin-input"
+                aria-label="Standard input"
+                value={stdin}
+                onChange={(e) => setStdin(e.target.value)}
+                placeholder="Enter program stdin lines here..."
+                rows={8}
+                className="w-full resize-y rounded-lg border border-white/10 bg-[#090b10] p-3 font-mono text-xs text-[#f3f4f6] placeholder-[#6b7280] focus:border-[#3b82f6] focus:outline-none"
+              />
+            </div>
+
+            {activeTab !== "stdin" && isRunning && (
+              <div className="flex h-56 flex-col items-center justify-center text-[#9ca3af]">
+                <Loader2 className="mb-2 h-6 w-6 animate-spin text-[#3b82f6]" />
+                <p>Executing inside isolated sandbox...</p>
+              </div>
+            )}
+
+            {activeTab === "output" && !isRunning && !result && !execError && (
+              <div className="flex h-56 flex-col items-center justify-center text-center text-[#9ca3af]">
+                <Terminal className="mb-2 h-8 w-8 opacity-40" />
+                <p className="font-medium text-[#e5e7eb]">
+                  {executionEnabled
+                    ? "Ready to run"
+                    : "Execution unavailable (no active sandbox)"}
+                </p>
+                <p className="mt-1 max-w-xs text-xs">
+                  {executionEnabled
+                    ? `Click ${activeLanguage?.actionLabel ?? "Run"} to execute ${activeLanguage?.name ?? "code"}.`
+                    : "Supported languages are configured, and execution remains disabled until sandboxing is verified."}
+                </p>
+              </div>
+            )}
+
+            {activeTab === "output" && !isRunning && result && (
+              <div className="space-y-3">
+                {result.timedOut && (
+                  <div className="rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 p-2.5 text-[#fca5a5]">
+                    Execution timed out and the container was terminated.
                   </div>
-                  <p className="mt-1">{execError}</p>
-                </div>
-              )}
+                )}
 
-              {isRunning && (
-                <div className="flex h-40 flex-col items-center justify-center text-[#8b949e]">
-                  <Loader2 className="mb-2 h-6 w-6 animate-spin text-[#58a6ff]" />
-                  <p>Executing inside isolated sandbox...</p>
-                </div>
-              )}
-
-              {!isRunning && !result && !execError && (
-                <div className="flex h-40 flex-col items-center justify-center text-center text-[#8b949e]">
-                  <Terminal className="mb-2 h-7 w-7 opacity-40" />
-                  <p className="font-medium text-[#c9d1d9]">
-                    {executionEnabled
-                      ? "Ready to run"
-                      : "Execution unavailable (no active sandbox)"}
-                  </p>
-                  <p className="mt-1 max-w-xs text-xs">
-                    {executionEnabled
-                      ? `Click ${activeLanguage?.actionLabel ?? "Run"} to execute ${activeLanguage?.name ?? "code"}.`
-                      : "Supported languages are configured, and execution remains disabled until Docker sandboxing is verified."}
-                  </p>
-                </div>
-              )}
-
-              {!isRunning && result && (
-                <div className="space-y-3">
-                  {/* Execution Metadata */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#30363d] bg-[#0d1117] px-3 py-2 font-mono text-[11px]">
-                    <span className="flex items-center gap-1.5">
-                      {result.compileSuccess && result.exitCode === 0 && !result.timedOut ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#3fb950]" />
-                      ) : (
-                        <AlertCircle className="h-3.5 w-3.5 text-[#f85149]" />
-                      )}
-                      <span>
-                        Exit Code: <strong>{result.exitCode ?? "N/A"}</strong>
-                      </span>
-                    </span>
-                    <span className="text-[#8b949e]">
-                      {result.executionTimeMs} ms | Sandbox: {result.sandboxMode}
-                    </span>
-                  </div>
-
-                  {result.timedOut && (
-                    <div className="rounded border border-[#f85149]/40 bg-[#f85149]/10 p-2.5 text-[#ff7b72]">
-                      Execution timed out and the container was terminated.
-                    </div>
-                  )}
-
-                  {!result.compileSuccess && result.compileError && (
-                    <div>
-                      <p className="mb-1 font-medium text-[#ff7b72]">Compilation Error</p>
-                      <pre className="max-h-40 overflow-auto rounded border border-[#f85149]/30 bg-[#0d1117] p-2.5 font-mono text-xs text-[#ff7b72]">
-                        {result.compileError}
-                      </pre>
-                    </div>
-                  )}
-
+                {!result.compileSuccess && result.compileError && (
                   <div>
-                    <p className="mb-1 font-medium text-[#8b949e]">stdout</p>
-                    <pre className="max-h-44 min-h-[48px] overflow-auto rounded border border-[#30363d] bg-[#0d1117] p-2.5 font-mono text-xs text-[#e6edf3]">
-                      {result.stdout || "(empty)"}
+                    <p className="mb-1 font-medium text-[#fca5a5]">Compilation Error</p>
+                    <pre className="max-h-40 overflow-auto rounded-lg border border-[#ef4444]/30 bg-[#090b10] p-2.5 font-mono text-xs text-[#fca5a5]">
+                      {result.compileError}
                     </pre>
                   </div>
+                )}
 
-                  {result.stderr && (
-                    <div>
-                      <p className="mb-1 font-medium text-[#ff7b72]">stderr</p>
-                      <pre className="max-h-40 overflow-auto rounded border border-[#f85149]/30 bg-[#0d1117] p-2.5 font-mono text-xs text-[#ff7b72]">
-                        {result.stderr}
-                      </pre>
-                    </div>
-                  )}
+                <div>
+                  <p className="mb-1 font-medium text-[#9ca3af]">stdout</p>
+                  <pre className="max-h-48 min-h-[56px] overflow-auto rounded-lg border border-white/[0.08] bg-[#090b10] p-3 font-mono text-xs text-[#f3f4f6]">
+                    {result.stdout || "(empty)"}
+                  </pre>
                 </div>
-              )}
-            </div>
+
+                {result.stderr && (
+                  <div>
+                    <p className="mb-1 font-medium text-[#fca5a5]">stderr</p>
+                    <pre className="max-h-40 overflow-auto rounded-lg border border-[#ef4444]/30 bg-[#090b10] p-3 font-mono text-xs text-[#fca5a5]">
+                      {result.stderr}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "compiler" && !isRunning && (
+              <div className="space-y-3">
+                {!result ? (
+                  <div className="flex h-56 flex-col items-center justify-center text-center text-[#9ca3af]">
+                    <Terminal className="mb-2 h-8 w-8 opacity-40" />
+                    <p className="font-medium text-[#e5e7eb]">No compilation output yet</p>
+                    <p className="mt-1 max-w-xs text-xs">
+                      Run a program to inspect compiler diagnostics and exit status.
+                    </p>
+                  </div>
+                ) : !result.compileSuccess && result.compileError ? (
+                  <div>
+                    <p className="mb-1 font-medium text-[#fca5a5]">Compilation Error</p>
+                    <pre className="max-h-64 overflow-auto rounded-lg border border-[#ef4444]/30 bg-[#090b10] p-3 font-mono text-xs text-[#fca5a5]">
+                      {result.compileError}
+                    </pre>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-[#10b981]/35 bg-[#10b981]/10 p-3 text-xs text-[#6ee7b7]">
+                    {result.requiresCompilation
+                      ? "Compilation succeeded with zero errors."
+                      : `${activeLanguage?.name ?? "This language"} is interpreted (no separate compilation step).`}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>
