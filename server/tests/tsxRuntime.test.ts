@@ -22,6 +22,8 @@ describe("Live tsx Express Server HTTP Regression (Mode A & Mode B)", () => {
           PORT: "0",
           MAX_CODE_BYTES: "128",
           SANDBOX_MODE: "disabled",
+          EXECUTION_PROVIDER: "disabled",
+          JUDGE0_API_KEY: "",
         },
       });
       child = proc;
