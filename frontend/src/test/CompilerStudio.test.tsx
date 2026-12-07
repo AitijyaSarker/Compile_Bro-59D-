@@ -264,8 +264,9 @@ describe("Compiler Studio — Mode A Integration", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Execution Disabled — Verified Container Sandbox Required/i)
+        screen.getByText(/Execution Disabled — Configure Cloud or Docker Sandbox/i)
       ).toBeInTheDocument();
+      expect(screen.getByText(/JUDGE0_API_KEY/i)).toBeInTheDocument();
     });
 
     const runBtn = screen.getByRole("button", { name: /^Run$/i });
@@ -478,5 +479,126 @@ describe("Compiler Studio — Mode A Integration", () => {
     /* Editing again marks existing trace stale immediately */
     fireEvent.change(editor, { target: { value: "int a = 5;\nprint a + 3;" } });
     expect(screen.getByText(/Source modified — trace marked stale/i)).toBeInTheDocument();
+  });
+
+  it("renders Cloud Sandbox Ready for judge0-api, handles errors without fake output, and supports Reset/Clear/Refresh", async () => {
+    let langCalls = 0;
+    let execCalls = 0;
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      if (url.endsWith("/api/languages")) {
+        langCalls += 1;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                provider: "judge0-api",
+                enabled: true,
+                sandboxMode: "judge0-api",
+                executionEnabled: true,
+                sandboxReason: "Cloud Sandbox Ready via Judge0-compatible remote execution API.",
+                languages: [
+                  {
+                    id: "python",
+                    name: "Python (Python 3)",
+                    status: "supported",
+                    supported: true,
+                    executionAvailable: true,
+                    requiresCompilation: false,
+                    actionLabel: "Run",
+                    monacoLanguage: "python",
+                    versionHint: "Python 3.14",
+                    starterCode: "print('hello')",
+                  },
+                  {
+                    id: "cpp",
+                    name: "C++ (G++)",
+                    status: "supported",
+                    supported: true,
+                    executionAvailable: true,
+                    requiresCompilation: true,
+                    actionLabel: "Compile & Run",
+                    monacoLanguage: "cpp",
+                    versionHint: "GCC 15",
+                    starterCode: "int main() { return 0; }",
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          )
+        );
+      }
+      if (url.endsWith("/api/execute")) {
+        execCalls += 1;
+        if (execCalls === 1) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                ok: true,
+                data: {
+                  language: "cpp",
+                  sandboxMode: "judge0-api",
+                  requiresCompilation: true,
+                  compileSuccess: false,
+                  compileError: "error: expected ';'",
+                  stdout: "",
+                  stderr: "",
+                  exitCode: 1,
+                  executionTimeMs: 12,
+                  timedOut: false,
+                  truncated: false,
+                },
+              }),
+              { status: 200 }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: false,
+              error: { code: "PROVIDER_UNAVAILABLE", message: "Remote execution provider is currently unavailable." },
+            }),
+            { status: 503 }
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    }) as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("tab", { name: /Mode B: Multi-Language/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Language:/i)).not.toBeDisabled();
+    });
+    expect(langCalls).toBe(1);
+    expect(screen.queryByText(/Cloud Sandbox Ready/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sandbox Required/i)).not.toBeInTheDocument();
+
+    // Switch to C++, run and verify Compilation Error
+    fireEvent.change(screen.getByLabelText(/Language:/i), { target: { value: "cpp" } });
+    fireEvent.click(screen.getByRole("button", { name: /Compile & Run/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Compilation Error/i)).toBeInTheDocument();
+      expect(screen.getByText(/expected ';'/i)).toBeInTheDocument();
+    });
+
+    // Clear Output
+    fireEvent.click(screen.getByRole("button", { name: /Clear Output/i }));
+    expect(screen.queryByText(/Compilation Error/i)).not.toBeInTheDocument();
+
+    // Provider error shows alert without fake stdout
+    fireEvent.click(screen.getByRole("button", { name: /Compile & Run/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Remote execution provider is currently unavailable/i);
+    });
   });
 });

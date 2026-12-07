@@ -1,9 +1,13 @@
 import type { ExecutionCommandSpec, SupportedLanguageId } from "../adapters/types.js";
 
-export type SandboxMode = "disabled" | "docker";
+export type SandboxMode = "disabled" | "docker" | "judge0-api";
+
+export type ExecutionProviderType = "judge0-api" | "docker" | "auto" | "disabled";
 
 export interface SandboxStatus {
   mode: SandboxMode;
+  provider?: SandboxMode;
+  enabled?: boolean;
   executionEnabled: boolean;
   reason: string;
 }
@@ -37,7 +41,20 @@ export interface SandboxExecutor {
 
 export const RUNNER_ERROR_BRAND = Symbol.for("compilebro.runnerError");
 
-const ALLOWED_RUNNER_STATUS_CODES = new Set([400, 413, 429, 503]);
+const ALLOWED_RUNNER_STATUS_CODES = new Set([400, 413, 429, 502, 503, 504]);
+
+export class ProviderExecutionError extends Error {
+  readonly [RUNNER_ERROR_BRAND] = true;
+  readonly statusCode: number;
+  readonly code: string;
+
+  constructor(statusCode: number, code: string, message: string) {
+    super(message);
+    this.name = "ProviderExecutionError";
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
 
 export interface RunnerErrorLike {
   statusCode: number;

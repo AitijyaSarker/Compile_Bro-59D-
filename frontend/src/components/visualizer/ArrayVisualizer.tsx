@@ -92,9 +92,9 @@ export function ArrayVisualizer({ step, target }: ArrayVisualizerProps) {
   const activeRange = searchRange ?? subarrayRange;
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#30363d] bg-[#0d1117] p-4">
+    <div className="cb-panel space-y-3 rounded-xl p-4">
       {/* Legend & Range Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8b949e]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9ca3af]">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#58a6ff]" /> Active (SEL)

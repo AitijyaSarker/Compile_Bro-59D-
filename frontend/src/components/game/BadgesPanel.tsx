@@ -29,11 +29,11 @@ export function BadgesPanel({ unlockedBadgeIds }: BadgesPanelProps) {
   return (
     <section
       aria-label="Achievement Badges"
-      className="rounded-lg border border-[#30363d] bg-[#161b22] p-4"
+      className="cb-panel rounded-xl p-4"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#f0f6fc]">Achievement Badges</h2>
-        <span className="text-xs text-[#8b949e]">
+        <h2 className="text-sm font-semibold text-white">Achievement Badges</h2>
+        <span className="font-mono text-xs text-[#9ca3af]">
           {unlockedBadgeIds.length} / {BADGES.length} unlocked
         </span>
       </div>
@@ -44,22 +44,22 @@ export function BadgesPanel({ unlockedBadgeIds }: BadgesPanelProps) {
           return (
             <div
               key={badge.id}
-              className={`flex items-start gap-3 rounded-md border p-3 ${
+              className={`flex items-start gap-3 rounded-lg border p-3 transition-colors ${
                 unlocked
-                  ? "border-[#d29922]/50 bg-[#d29922]/10"
-                  : "border-[#30363d] bg-[#0d1117] opacity-65"
+                  ? "border-[#f59e0b]/40 bg-[#f59e0b]/10"
+                  : "border-white/[0.06] bg-[#090b10]/70 opacity-65"
               }`}
             >
               <div className="mt-0.5">
                 {unlocked ? (
                   <BadgeIcon icon={badge.icon} unlocked />
                 ) : (
-                  <Lock className="h-4 w-4 text-[#8b949e]" />
+                  <Lock className="h-4 w-4 text-[#6b7280]" />
                 )}
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#f0f6fc]">{badge.name}</p>
-                <p className="mt-0.5 text-[11px] text-[#8b949e]">{badge.description}</p>
+                <p className="text-xs font-semibold text-white">{badge.name}</p>
+                <p className="mt-0.5 text-[11px] text-[#9ca3af]">{badge.description}</p>
               </div>
             </div>
           );

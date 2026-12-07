@@ -42,6 +42,22 @@ describe("Game Mode UI & Navigation", () => {
     expect(screen.getByTestId("game-gems")).toHaveTextContent("0");
   });
 
+  it("toggles between dark and light mode and persists preference", () => {
+    render(<App />);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+    const lightBtn = screen.getByRole("button", { name: /Switch to light mode/i });
+    fireEvent.click(lightBtn);
+
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(window.localStorage.getItem("compilebro_theme_v1")).toBe("light");
+
+    const darkBtn = screen.getByRole("button", { name: /Switch to dark mode/i });
+    fireEvent.click(darkBtn);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(window.localStorage.getItem("compilebro_theme_v1")).toBe("dark");
+  });
+
   it("filters challenges by difficulty, reveals hints, and awards XP/Gems/Badges on solve", () => {
     window.location.hash = "#game";
     render(<App />);

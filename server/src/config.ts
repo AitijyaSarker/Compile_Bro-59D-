@@ -1,6 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { SandboxExecutor, SandboxMode } from "../../runner/sandbox/types.js";
+import type {
+  ExecutionProviderType,
+  SandboxExecutor,
+  SandboxMode,
+} from "../../runner/sandbox/types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,6 +15,8 @@ const defaultBinary =
     ? path.join(ROOT_DIR, "build", "compilebro_cc.exe")
     : path.join(ROOT_DIR, "build", "compilebro_cc");
 
+export const DEFAULT_JUDGE0_API_URL = "https://api.onlinecompiler.io/api/judge0";
+
 export interface ServerConfig {
   port: number;
   corsOrigin: string;
@@ -18,6 +24,11 @@ export interface ServerConfig {
   maxSourceBytes: number;
   compileTimeoutMs: number;
   maxOutputBytes: number;
+  executionProvider: ExecutionProviderType;
+  judge0ApiUrl: string;
+  judge0ApiKey: string;
+  judge0RapidApiHost: string;
+  executionTimeoutMs: number;
   sandboxMode: SandboxMode;
   dockerSandboxImage: string;
   dockerExecutionApproved: boolean;
@@ -25,6 +36,20 @@ export interface ServerConfig {
   maxStdinBytes: number;
   maxConcurrentJobs: number;
   sandboxExecutor?: SandboxExecutor;
+  fetchImpl?: typeof fetch;
+}
+
+function parseExecutionProvider(
+  rawProvider: string | undefined,
+  sandboxMode: SandboxMode
+): ExecutionProviderType {
+  if (rawProvider === "judge0-api" || rawProvider === "docker" || rawProvider === "auto") {
+    return rawProvider;
+  }
+  if (rawProvider === "disabled") {
+    return "disabled";
+  }
+  return sandboxMode === "docker" ? "docker" : "disabled";
 }
 
 export function loadConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
@@ -42,6 +67,11 @@ export function loadConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     maxSourceBytes: Number(process.env.MAX_SOURCE_BYTES) || 64 * 1024,
     compileTimeoutMs: Number(process.env.COMPILE_TIMEOUT_MS) || 5000,
     maxOutputBytes: Number(process.env.MAX_OUTPUT_BYTES) || 512 * 1024,
+    executionProvider: parseExecutionProvider(process.env.EXECUTION_PROVIDER, sandboxMode),
+    judge0ApiUrl: process.env.JUDGE0_API_URL ?? DEFAULT_JUDGE0_API_URL,
+    judge0ApiKey: process.env.JUDGE0_API_KEY || "",
+    judge0RapidApiHost: process.env.JUDGE0_RAPIDAPI_HOST || "",
+    executionTimeoutMs: Number(process.env.EXECUTION_TIMEOUT_MS) || 15000,
     sandboxMode,
     dockerSandboxImage: process.env.DOCKER_SANDBOX_IMAGE || "",
     dockerExecutionApproved: process.env.DOCKER_EXECUTION_APPROVED === "true",

@@ -7,6 +7,7 @@ import {
   getTodayDateKey,
   revealChallengeHint,
   submitChallengeAnswer,
+  XP_PER_LEVEL,
 } from "../../game/engine";
 import { loadGameProgress, saveGameProgress } from "../../game/storage";
 import type {
@@ -30,6 +31,8 @@ export function GameMode() {
   const todayKey = useMemo(() => getTodayDateKey(), []);
   const dailyChallenge = useMemo(() => getDailyChallenge(todayKey), [todayKey]);
   const level = calculateLevel(progress.xp);
+  const xpIntoLevel = progress.xp % XP_PER_LEVEL;
+  const levelPct = Math.round((xpIntoLevel / XP_PER_LEVEL) * 100);
   const completedSet = useMemo(
     () => new Set(progress.completedChallengeIds),
     [progress.completedChallengeIds]
@@ -71,41 +74,62 @@ export function GameMode() {
     <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
       {/* Stats Dashboard */}
       <header className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5">
-          <Trophy className="h-5 w-5 text-[#58a6ff]" />
-          <div>
-            <p className="text-[11px] text-[#8b949e]">Level</p>
-            <p className="text-base font-bold text-[#f0f6fc]" data-testid="game-level">
-              Level {level}
+        <div className="cb-panel flex flex-col justify-between gap-2 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3b82f6]/30 bg-[#3b82f6]/10 text-[#60a5fa]">
+              <Trophy className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-[#9ca3af]">Level</p>
+              <p className="text-base font-bold text-white" data-testid="game-level">
+                Level {level}
+              </p>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] transition-all duration-300"
+                style={{ width: `${levelPct}%` }}
+              />
+            </div>
+            <p className="font-mono text-[10px] text-[#6b7280]">
+              {xpIntoLevel} / {XP_PER_LEVEL} XP to Level {level + 1}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5">
-          <Sparkles className="h-5 w-5 text-[#58a6ff]" />
+        <div className="cb-panel flex items-center gap-3 rounded-xl p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#06b6d4]/30 bg-[#06b6d4]/10 text-[#22d3ee]">
+            <Sparkles className="h-4 w-4" />
+          </div>
           <div>
-            <p className="text-[11px] text-[#8b949e]">Total XP</p>
-            <p className="text-base font-bold text-[#f0f6fc]" data-testid="game-xp">
+            <p className="text-[11px] font-medium text-[#9ca3af]">Total XP</p>
+            <p className="text-base font-bold text-white" data-testid="game-xp">
               {progress.xp} XP
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5">
-          <Gem className="h-5 w-5 text-[#d29922]" />
+        <div className="cb-panel flex items-center gap-3 rounded-xl p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 text-[#fbbf24]">
+            <Gem className="h-4 w-4" />
+          </div>
           <div>
-            <p className="text-[11px] text-[#8b949e]">Gems</p>
-            <p className="text-base font-bold text-[#f0f6fc]" data-testid="game-gems">
+            <p className="text-[11px] font-medium text-[#9ca3af]">Gems</p>
+            <p className="text-base font-bold text-white" data-testid="game-gems">
               {progress.gems}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-[#30363d] bg-[#161b22] p-3.5">
-          <Flame className="h-5 w-5 text-[#ff7b72]" />
+        <div className="cb-panel flex items-center gap-3 rounded-xl p-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#8b5cf6]/30 bg-[#8b5cf6]/10 text-[#a78bfa]">
+            <Flame className="h-4 w-4" />
+          </div>
           <div>
-            <p className="text-[11px] text-[#8b949e]">Daily Streak</p>
-            <p className="text-base font-bold text-[#f0f6fc]" data-testid="game-streak">
+            <p className="text-[11px] font-medium text-[#9ca3af]">Daily Streak</p>
+            <p className="text-base font-bold text-white" data-testid="game-streak">
               {progress.dailyStreak} {progress.dailyStreak === 1 ? "day" : "days"}
             </p>
           </div>
@@ -138,24 +162,24 @@ export function GameMode() {
           {/* Daily Challenge Banner */}
           <section
             aria-label="Daily Challenge"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#d29922]/50 bg-[#d29922]/10 p-4"
+            className="cb-panel flex flex-wrap items-center justify-between gap-4 rounded-xl border-[#f59e0b]/35 bg-gradient-to-r from-[#f59e0b]/10 via-[#0f131b] to-[#3b82f6]/10 p-5"
           >
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#d29922]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#fbbf24]">
                 <Flame className="h-4 w-4" />
                 <span>Daily Challenge ({todayKey})</span>
               </div>
-              <h2 className="mt-1 text-base font-semibold text-[#f0f6fc]">
+              <h2 className="mt-1 text-base font-semibold text-white">
                 {dailyChallenge.title}
               </h2>
-              <p className="mt-0.5 text-xs text-[#e6edf3]">
+              <p className="mt-0.5 text-xs text-[#d1d5db]">
                 Complete today&apos;s featured challenge for +50% XP and +15 bonus Gems.
               </p>
             </div>
             <button
               type="button"
               onClick={() => handleSelectChallenge(dailyChallenge)}
-              className="rounded-md bg-[#1f6feb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#388bfd]"
+              className="cb-focus-ring rounded-lg bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-[#2563eb]/25 transition-all hover:bg-[#3b82f6] active:scale-[0.98]"
             >
               {completedSet.has(dailyChallenge.id) ? "Review Daily" : "Play Daily"}
             </button>
@@ -166,17 +190,17 @@ export function GameMode() {
             <div
               role="group"
               aria-label="Difficulty filter"
-              className="flex flex-wrap gap-1.5 rounded-md border border-[#30363d] bg-[#161b22] p-1 text-xs"
+              className="flex flex-wrap gap-1 rounded-lg border border-white/[0.08] bg-[#0f131b] p-1 text-xs"
             >
               {(["all", "beginner", "intermediate", "advanced"] as const).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setFilter(item)}
-                  className={`rounded px-3 py-1 font-medium capitalize transition-colors ${
+                  className={`cb-focus-ring rounded-md px-3 py-1 font-medium capitalize transition-all duration-150 ${
                     filter === item
-                      ? "bg-[#1f6feb] text-white"
-                      : "text-[#8b949e] hover:text-[#e6edf3]"
+                      ? "bg-[#2563eb] text-white shadow-sm shadow-[#2563eb]/25"
+                      : "text-[#9ca3af] hover:bg-white/[0.04] hover:text-[#f3f4f6]"
                   }`}
                 >
                   {item}
@@ -184,7 +208,7 @@ export function GameMode() {
               ))}
             </div>
 
-            <span className="text-xs text-[#8b949e]">
+            <span className="font-mono text-xs text-[#9ca3af]">
               {progress.completedChallengeIds.length} / {CHALLENGES.length} challenges solved
             </span>
           </div>

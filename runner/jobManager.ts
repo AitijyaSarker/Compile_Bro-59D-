@@ -1,5 +1,6 @@
 import { getSupportedAdapter, isComingSoonLanguage, listLanguages } from "./registry.js";
-import type { LanguageDescriptor } from "./adapters/types.js";
+import type { LanguageDescriptor, SupportedLanguageId } from "./adapters/types.js";
+import { getJudge0LanguageEntry } from "./sandbox/judge0LanguageMap.js";
 import {
   RUNNER_ERROR_BRAND,
   SandboxUnavailableError,
@@ -63,21 +64,27 @@ export class ExecutionJobManager {
   }
 
   async submit(input: ExecutionJobInput): Promise<SandboxRunResult> {
-    if (isComingSoonLanguage(input.language)) {
-      throw new JobValidationError(
-        400,
-        "LANGUAGE_COMING_SOON",
-        `Language '${input.language}' is marked as coming soon and is not yet available.`
-      );
-    }
-
+    const status = await this.sandbox.getStatus();
+    const judge0Active = status.mode === "judge0-api" && status.executionEnabled;
     const adapter = getSupportedAdapter(input.language);
-    if (!adapter) {
-      throw new JobValidationError(
-        400,
-        "UNSUPPORTED_LANGUAGE",
-        `Language '${input.language}' is not supported.`
-      );
+    const judge0Entry = judge0Active ? getJudge0LanguageEntry(input.language) : undefined;
+
+    if (!judge0Entry) {
+      if (isComingSoonLanguage(input.language)) {
+        throw new JobValidationError(
+          400,
+          "LANGUAGE_COMING_SOON",
+          `Language '${input.language}' is marked as coming soon and is not yet available.`
+        );
+      }
+
+      if (!adapter) {
+        throw new JobValidationError(
+          400,
+          "UNSUPPORTED_LANGUAGE",
+          `Language '${input.language}' is not supported.`
+        );
+      }
     }
 
     const codeBytes = Buffer.byteLength(input.code, "utf8");
@@ -99,7 +106,6 @@ export class ExecutionJobManager {
       );
     }
 
-    const status = await this.sandbox.getStatus();
     if (!status.executionEnabled) {
       throw new SandboxUnavailableError(status.reason);
     }
@@ -112,13 +118,17 @@ export class ExecutionJobManager {
       );
     }
 
+    const spec = adapter
+      ? adapter.buildSpec()
+      : { entryFile: "main", runCmd: [], runTimeoutMs: 5000 };
+
     this.activeJobs++;
     try {
       return await this.sandbox.execute({
-        language: adapter.id,
+        language: (adapter?.id ?? input.language) as SupportedLanguageId,
         code: input.code,
         stdin,
-        spec: adapter.buildSpec(),
+        spec,
         maxOutputBytes: this.maxOutputBytes,
       });
     } finally {

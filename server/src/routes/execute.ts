@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { ExecutionJobManager } from "../../../runner/jobManager.js";
-import { createSandboxExecutor } from "../../../runner/sandbox/dockerSandbox.js";
+import { createExecutionProvider } from "../../../runner/sandbox/providerFactory.js";
 import { isRunnerError } from "../../../runner/sandbox/types.js";
 import type { ServerConfig } from "../config.js";
 
@@ -9,10 +9,15 @@ export function createExecuteRouter(config: ServerConfig): Router {
 
   const sandbox =
     config.sandboxExecutor ??
-    createSandboxExecutor({
-      mode: config.sandboxMode,
+    createExecutionProvider({
+      provider: config.executionProvider,
+      judge0ApiUrl: config.judge0ApiUrl,
+      judge0ApiKey: config.judge0ApiKey,
+      judge0RapidApiHost: config.judge0RapidApiHost,
+      executionTimeoutMs: config.executionTimeoutMs,
       dockerImage: config.dockerSandboxImage,
-      executionApproved: config.dockerExecutionApproved,
+      dockerExecutionApproved: config.dockerExecutionApproved,
+      fetchImpl: config.fetchImpl,
     });
 
   const jobManager = new ExecutionJobManager({
@@ -29,6 +34,8 @@ export function createExecuteRouter(config: ServerConfig): Router {
       res.json({
         ok: true,
         data: {
+          provider: catalog.sandbox.provider ?? catalog.sandbox.mode,
+          enabled: catalog.sandbox.enabled ?? catalog.sandbox.executionEnabled,
           sandboxMode: catalog.sandbox.mode,
           executionEnabled: catalog.sandbox.executionEnabled,
           sandboxReason: catalog.sandbox.reason,

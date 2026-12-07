@@ -58,7 +58,7 @@ export function LiveExecutionPanel({
 
   if (isEmptySource) {
     return (
-      <div className="rounded border border-dashed border-[#30363d] bg-[#0d1117] p-4 text-center text-xs text-[#8b949e]">
+      <div className="cb-animate-in rounded-xl border border-dashed border-white/10 bg-[#090b10]/70 p-6 text-center text-xs text-[#9ca3af]">
         Type mini-language statements in the editor to see live AST structure and execution steps.
       </div>
     );
@@ -68,12 +68,12 @@ export function LiveExecutionPanel({
     return (
       <div
         role="status"
-        className="flex items-start gap-2 rounded border border-[#d29922]/40 bg-[#d29922]/10 p-3 text-xs text-[#e3b341]"
+        className="cb-animate-in flex items-start gap-2.5 rounded-xl border border-[#f59e0b]/35 bg-[#f59e0b]/10 p-3.5 text-xs text-[#fcd34d]"
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
-          <p className="font-semibold text-[#f0f6fc]">Execution Preview Unavailable</p>
-          <p className="mt-0.5">
+          <p className="font-semibold text-[#fef3c7]">Execution Preview Unavailable</p>
+          <p className="mt-0.5 text-[#fcd34d]/90">
             Finish typing or fix lexical, syntax, and semantic errors to generate a valid execution
             trace.
           </p>
@@ -84,7 +84,7 @@ export function LiveExecutionPanel({
 
   if (!trace) {
     return (
-      <div className="rounded border border-[#30363d] bg-[#0d1117] p-4 text-center text-xs text-[#8b949e]">
+      <div className="rounded-xl border border-white/[0.08] bg-[#090b10]/70 p-5 text-center text-xs text-[#9ca3af]">
         {isAnalyzing ? "Analyzing source code..." : "Waiting for analysis..."}
       </div>
     );
@@ -92,7 +92,7 @@ export function LiveExecutionPanel({
 
   if (trace.steps.length === 0) {
     return (
-      <div className="rounded border border-[#30363d] bg-[#0d1117] p-4 text-center text-xs text-[#8b949e]">
+      <div className="rounded-xl border border-white/[0.08] bg-[#090b10]/70 p-5 text-center text-xs text-[#9ca3af]">
         Program compiled cleanly with 0 executable statements.
       </div>
     );
@@ -103,13 +103,14 @@ export function LiveExecutionPanel({
   const current = trace.steps[safeIndex];
   const atStart = safeIndex <= 0;
   const atEnd = safeIndex >= totalSteps - 1;
+  const progressPct = totalSteps > 1 ? Math.round((safeIndex / (totalSteps - 1)) * 100) : 100;
 
   return (
     <div className="space-y-3">
       {isStale && (
         <div
           role="status"
-          className="rounded border border-[#d29922]/40 bg-[#d29922]/10 px-3 py-1.5 text-[11px] text-[#e3b341]"
+          className="rounded-lg border border-[#f59e0b]/35 bg-[#f59e0b]/10 px-3 py-1.5 text-[11px] text-[#fcd34d]"
         >
           Source modified — trace marked stale while live analysis updates...
         </div>
@@ -118,123 +119,133 @@ export function LiveExecutionPanel({
       {trace.haltedReason !== "completed" && trace.errorMessage && (
         <div
           role="alert"
-          className="rounded border border-[#f85149]/40 bg-[#f85149]/10 px-3 py-2 text-xs text-[#ff7b72]"
+          className="rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#fca5a5]"
         >
           {trace.errorMessage}
         </div>
       )}
 
-      {/* Playback Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#30363d] bg-[#0d1117] px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="Execution previous step"
-            onClick={() => {
-              setIsPlaying(false);
-              setStepIndex((p) => Math.max(0, p - 1));
-            }}
-            disabled={atStart || isPlaying || isStale}
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#161b22] px-2 py-1 text-[11px] text-[#c9d1d9] disabled:opacity-40"
-          >
-            <ChevronLeft className="h-3 w-3" />
-            Prev
-          </button>
-          <button
-            type="button"
-            aria-label={isPlaying ? "Execution pause" : "Execution play"}
-            onClick={() => setIsPlaying((p) => !p)}
-            disabled={(!isPlaying && atEnd) || isStale}
-            className="inline-flex items-center gap-1 rounded bg-[#238636] px-2.5 py-1 text-[11px] font-semibold text-white disabled:bg-[#21262d] disabled:text-[#8b949e]"
-          >
-            {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-            {isPlaying ? "Pause" : "Play"}
-          </button>
-          <button
-            type="button"
-            aria-label="Execution next step"
-            onClick={() => {
-              setIsPlaying(false);
-              setStepIndex((p) => Math.min(totalSteps - 1, p + 1));
-            }}
-            disabled={atEnd || isPlaying || isStale}
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#161b22] px-2 py-1 text-[11px] text-[#c9d1d9] disabled:opacity-40"
-          >
-            Next
-            <ChevronRight className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            aria-label="Execution reset"
-            onClick={() => {
-              setIsPlaying(false);
-              setStepIndex(0);
-            }}
-            disabled={(atStart && !isPlaying) || isStale}
-            className="inline-flex items-center gap-1 rounded border border-[#30363d] bg-[#161b22] px-2 py-1 text-[11px] text-[#8b949e] disabled:opacity-40"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Reset
-          </button>
-        </div>
+      {/* Playback Controls + Timeline Bar */}
+      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090b10]/80 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Execution previous step"
+              onClick={() => {
+                setIsPlaying(false);
+                setStepIndex((p) => Math.max(0, p - 1));
+              }}
+              disabled={atStart || isPlaying || isStale}
+              className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#161b26] px-2.5 py-1 text-[11px] font-medium text-[#e5e7eb] transition-colors hover:border-white/20 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3 w-3" />
+              Prev
+            </button>
+            <button
+              type="button"
+              aria-label={isPlaying ? "Execution pause" : "Execution play"}
+              onClick={() => setIsPlaying((p) => !p)}
+              disabled={(!isPlaying && atEnd) || isStale}
+              className="cb-focus-ring inline-flex items-center gap-1 rounded-md bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#10b981] disabled:bg-white/10 disabled:text-[#6b7280]"
+            >
+              {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              {isPlaying ? "Pause" : "Play"}
+            </button>
+            <button
+              type="button"
+              aria-label="Execution next step"
+              onClick={() => {
+                setIsPlaying(false);
+                setStepIndex((p) => Math.min(totalSteps - 1, p + 1));
+              }}
+              disabled={atEnd || isPlaying || isStale}
+              className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#161b26] px-2.5 py-1 text-[11px] font-medium text-[#e5e7eb] transition-colors hover:border-white/20 disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              aria-label="Execution reset"
+              onClick={() => {
+                setIsPlaying(false);
+                setStepIndex(0);
+              }}
+              disabled={(atStart && !isPlaying) || isStale}
+              className="cb-focus-ring inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#161b26] px-2.5 py-1 text-[11px] font-medium text-[#9ca3af] transition-colors hover:text-[#f3f4f6] disabled:opacity-40"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset
+            </button>
+          </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-[#8b949e]">
-          <span>
-            Step <strong className="text-[#f0f6fc]">{safeIndex + 1}</strong> / {totalSteps}
-          </span>
-          <select
-            aria-label="Execution playback speed"
-            value={speedMs}
-            onChange={(e) => setSpeedMs(Number(e.target.value))}
-            className="rounded border border-[#30363d] bg-[#161b22] px-1.5 py-0.5 text-[11px] text-[#e6edf3]"
-          >
-            {SPEED_OPTIONS.map((o) => (
-              <option key={o.label} value={o.ms}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2 font-mono text-[11px] text-[#9ca3af]">
+            <span>
+              Step <strong className="text-white">{safeIndex + 1}</strong> / {totalSteps}
+            </span>
+            <select
+              aria-label="Execution playback speed"
+              value={speedMs}
+              onChange={(e) => setSpeedMs(Number(e.target.value))}
+              className="cb-focus-ring rounded-md border border-white/10 bg-[#161b26] px-2 py-0.5 text-[11px] text-[#f3f4f6]"
+            >
+              {SPEED_OPTIONS.map((o) => (
+                <option key={o.label} value={o.ms}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] transition-all duration-150"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
       </div>
 
       {/* Current Statement & Expression Evaluation */}
-      <div className="rounded border border-[#30363d] bg-[#0d1117] p-3">
+      <div className="rounded-xl border border-white/[0.08] bg-[#090b10]/80 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-mono text-[11px]">
-            <span className="rounded bg-[#1f6feb]/20 px-1.5 py-0.5 text-[#79c0ff]">
+            <span className="rounded-md border border-[#3b82f6]/35 bg-[#3b82f6]/15 px-2 py-0.5 text-[#93c5fd]">
               Line {current.line}
             </span>
-            <span className="rounded bg-[#21262d] px-1.5 py-0.5 text-[#c9d1d9]">
+            <span className="rounded-md border border-white/10 bg-[#161b26] px-2 py-0.5 text-[#e5e7eb]">
               {current.statementKind}
             </span>
             {current.branchTaken && (
-              <span className="inline-flex items-center gap-1 rounded bg-[#a371f7]/20 px-1.5 py-0.5 text-[#d2a8ff]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[#8b5cf6]/35 bg-[#8b5cf6]/15 px-2 py-0.5 text-[#c4b5fd]">
                 <GitBranch className="h-3 w-3" />
                 {current.branchTaken}
               </span>
             )}
           </div>
           {current.evaluatedExpr && (
-            <span className="font-mono text-[11px] text-[#7ee787]">{current.evaluatedExpr}</span>
+            <span className="rounded-md bg-[#10b981]/10 px-2 py-0.5 font-mono text-[11px] text-[#6ee7b7]">
+              {current.evaluatedExpr}
+            </span>
           )}
         </div>
 
-        <p aria-live="polite" className="mt-2 text-xs text-[#e6edf3]">
+        <p aria-live="polite" className="mt-2.5 text-xs leading-relaxed text-[#f3f4f6]">
           {current.description}
         </p>
 
         {current.exprSteps.length > 0 && (
-          <div className="mt-2.5 border-t border-[#21262d] pt-2">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8b949e]">
+          <div className="mt-3 border-t border-white/[0.06] pt-2.5">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#9ca3af]">
               Expression Evaluation Steps
             </p>
             <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
               {current.exprSteps.map((es, i) => (
                 <span
                   key={`${es.expr}-${i}`}
-                  className="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#c9d1d9]"
+                  className="rounded-md border border-white/10 bg-[#161b26] px-2 py-0.5 text-[#e5e7eb]"
                 >
-                  {es.expr} → <strong className="text-[#7ee787]">{String(es.value)}</strong>
+                  {es.expr} → <strong className="text-[#6ee7b7]">{String(es.value)}</strong>
                 </span>
               ))}
             </div>
@@ -243,12 +254,12 @@ export function LiveExecutionPanel({
       </div>
 
       {/* Variable Watch */}
-      <div className="overflow-x-auto rounded border border-[#30363d]">
-        <div className="border-b border-[#30363d] bg-[#0d1117] px-3 py-1.5 text-[11px] font-semibold text-[#c9d1d9]">
+      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+        <div className="border-b border-white/[0.08] bg-[#161b26]/70 px-3 py-2 text-[11px] font-semibold text-[#e5e7eb]">
           Variable Watch (Symbol Identity)
         </div>
         <table className="w-full text-left font-mono text-[11px]">
-          <thead className="border-b border-[#21262d] bg-[#0d1117] text-[#8b949e]">
+          <thead className="border-b border-white/[0.06] bg-[#090b10] text-[#9ca3af]">
             <tr>
               <th className="px-2.5 py-1.5">ID</th>
               <th className="px-2.5 py-1.5">Name</th>
@@ -257,7 +268,7 @@ export function LiveExecutionPanel({
               <th className="px-2.5 py-1.5">Value</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#21262d] bg-[#0d1117]">
+          <tbody className="divide-y divide-white/[0.05] bg-[#090b10]/70">
             {current.variables.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-2.5 py-2 text-center text-[#8b949e]">
