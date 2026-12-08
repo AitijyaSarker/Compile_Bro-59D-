@@ -23,6 +23,7 @@ import { MultiLanguageStudio } from "./MultiLanguageStudio";
 
 type StageTab =
   | "live"
+  | "programOutput"
   | "diagnostics"
   | "tokens"
   | "parser"
@@ -198,6 +199,11 @@ export function CompilerStudio({ editorTheme = "vs-dark" }: CompilerStudioProps)
       id: "live",
       label: "Live Preview",
       badge: isLiveAnalyzing ? "..." : undefined,
+    },
+    {
+      id: "programOutput",
+      label: "Program Output",
+      badge: executionTrace?.finalOutput.length ? executionTrace.finalOutput.length : undefined,
     },
     {
       id: "diagnostics",
@@ -475,7 +481,7 @@ export function CompilerStudio({ editorTheme = "vs-dark" }: CompilerStudioProps)
 
           {/* Tab Panel Content */}
           <div className="flex-1 overflow-auto p-4 text-xs">
-            {!result && !isCompiling && !isLiveAnalyzing && activeTab !== "live" && (
+            {!result && !isCompiling && !isLiveAnalyzing && activeTab !== "live" && activeTab !== "programOutput" && (
               <div className="flex h-64 flex-col items-center justify-center text-center text-[#8b949e]">
                 <Terminal className="mb-2 h-8 w-8 opacity-40" />
                 <p className="text-sm font-medium text-[#c9d1d9]">No compilation output yet</p>
@@ -483,6 +489,56 @@ export function CompilerStudio({ editorTheme = "vs-dark" }: CompilerStudioProps)
                   Edit code for live updates or click <strong>Compile</strong> to inspect tokens,
                   AST, symbol table, semantic checks, and TAC.
                 </p>
+              </div>
+            )}
+
+            {activeTab === "programOutput" && !isCompiling && (
+              <div className="space-y-3">
+                {source.trim() === "" ? (
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#090b10]/70 p-6 text-center text-xs text-[#9ca3af]">
+                    Type mini-language statements with <code>print</code> to see program output.
+                  </div>
+                ) : result && !result.success ? (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-[#f59e0b]/35 bg-[#f59e0b]/10 p-3.5 text-xs text-[#fcd34d]"
+                  >
+                    <p className="font-semibold text-white">Program Output Unavailable</p>
+                    <p className="mt-0.5">
+                      Fix lexical, syntax, or semantic errors to execute and view{" "}
+                      <code>print()</code> output.
+                    </p>
+                  </div>
+                ) : !executionTrace ? (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#090b10]/70 p-5 text-center text-xs text-[#9ca3af]">
+                    Click <strong>Compile</strong> or edit code to run and inspect{" "}
+                    <code>print()</code> output.
+                  </div>
+                ) : (
+                  <>
+                    {executionTrace.haltedReason !== "completed" && executionTrace.errorMessage && (
+                      <div
+                        role="alert"
+                        className="rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 px-3 py-2 text-xs text-[#fca5a5]"
+                      >
+                        {executionTrace.errorMessage}
+                      </div>
+                    )}
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+                        Program Output (print)
+                      </p>
+                      <pre
+                        data-testid="mode-a-program-output"
+                        className="max-h-64 min-h-[72px] overflow-auto rounded-lg border border-white/[0.08] bg-[#090b10] p-3 font-mono text-xs text-[#6ee7b7]"
+                      >
+                        {executionTrace.finalOutput.length > 0
+                          ? executionTrace.finalOutput.join("\n")
+                          : "Program executed cleanly with no print() output."}
+                      </pre>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

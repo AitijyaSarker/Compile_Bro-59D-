@@ -601,4 +601,62 @@ describe("Compiler Studio — Mode A Integration", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(/Remote execution provider is currently unavailable/i);
     });
   });
+
+  it("displays print() results in the Mode A Program Output tab", async () => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, compilerAvailable: true }), { status: 200 })
+        );
+      }
+      if (url.endsWith("/api/compiler/custom/compile")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                success: true,
+                failedStage: null,
+                diagnostics: [],
+                stages: {
+                  lexer: { available: true, tokens: [] },
+                  parser: { available: true, valid: true },
+                  ast: {
+                    available: true,
+                    tree: {
+                      kind: "Program",
+                      statements: [
+                        {
+                          kind: "Print",
+                          line: 1,
+                          expr: { kind: "IntLiteral", value: 42 },
+                        },
+                      ],
+                    },
+                  },
+                  symbolTable: { available: true, entries: [] },
+                  semantic: { available: true, valid: true, errors: [] },
+                  tac: { available: true, instructions: ["print 42"] },
+                },
+                executionTimeMs: 4,
+              },
+            }),
+            { status: 200 }
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    }) as typeof fetch;
+
+    render(<CompilerStudio />);
+    fireEvent.click(screen.getByRole("button", { name: /^Compile$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Compilation succeeded/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /Program Output/i }));
+    expect(screen.getByTestId("mode-a-program-output")).toHaveTextContent("42");
+  });
 });
