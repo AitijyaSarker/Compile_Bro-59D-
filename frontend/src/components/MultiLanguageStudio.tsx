@@ -256,9 +256,9 @@ export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageSt
             </div>
           </div>
 
-          <div className="relative min-h-[380px] flex-1 overflow-hidden bg-[#090b10]">
+          <div className="relative h-[320px] flex-1 overflow-hidden bg-[#090b10] sm:h-[420px] lg:h-[480px]">
             <Editor
-              height="480px"
+              height="100%"
               language={activeLanguage?.monacoLanguage ?? "plaintext"}
               theme={editorTheme}
               value={currentCode}
