@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: compilebro
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EXECUTION_PROVIDER
+        value: judge0-api
+      - key: JUDGE0_API_URL
+        value: https://api.onlinecompiler.io/api/judge0
+      - key: JUDGE0_API_KEY
+        sync: false
+      - key: EXECUTION_TIMEOUT_MS
+        value: "15000"
+      - key: SANDBOX_MODE
+        value: disabled
