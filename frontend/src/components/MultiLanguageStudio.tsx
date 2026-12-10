@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Editor from "@monaco-editor/react";
 import {
   AlertCircle,
   CheckCircle2,
+  Copy,
   Loader2,
   Play,
   RefreshCw,
@@ -11,12 +12,14 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
+import { analyzeMultiLangCode } from "../analysis/multiLangAnalyzer";
 import { executeMultiLangCode, fetchLanguageCatalog } from "../api/compilerApi";
 import type {
   LanguageCatalogResponse,
   LanguageDescriptor,
   MultiLangExecuteResult,
 } from "../types/compiler";
+import { AstTreeView } from "./AstTreeView";
 
 const FALLBACK_STARTER = `// Select a language once the backend language registry loads.\n`;
 
@@ -24,7 +27,17 @@ interface MultiLanguageStudioProps {
   editorTheme?: "vs-dark" | "light";
 }
 
-type ModeBTab = "output" | "compiler" | "stdin";
+type ModeBTab =
+  | "output"
+  | "diagnostics"
+  | "tokens"
+  | "parser"
+  | "ast"
+  | "symbolTable"
+  | "semantic"
+  | "tac"
+  | "compiler"
+  | "stdin";
 
 export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageStudioProps) {
   const [catalog, setCatalog] = useState<LanguageCatalogResponse | null>(null);
@@ -39,6 +52,7 @@ export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageSt
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<MultiLangExecuteResult | null>(null);
   const [execError, setExecError] = useState<string | null>(null);
+  const [copiedTac, setCopiedTac] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -80,6 +94,18 @@ export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageSt
 
   const activeLanguage = supportedLanguages.find((l) => l.id === selectedLangId);
   const currentCode = codeByLang[selectedLangId] ?? activeLanguage?.starterCode ?? FALLBACK_STARTER;
+
+  const analysis = useMemo(
+    () => analyzeMultiLangCode(selectedLangId, currentCode),
+    [selectedLangId, currentCode]
+  );
+
+  async function handleCopyTac() {
+    if (!analysis.tac.length) return;
+    await navigator.clipboard?.writeText(analysis.tac.join("\n"));
+    setCopiedTac(true);
+    setTimeout(() => setCopiedTac(false), 1500);
+  }
 
   const executionEnabled = Boolean(catalog?.executionEnabled && activeLanguage?.executionAvailable);
 
@@ -352,6 +378,29 @@ export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageSt
                 [
                   { id: "output", label: "Output" },
                   {
+                    id: "diagnostics",
+                    label: "Diagnostics",
+                    badge: analysis.diagnostics.length,
+                  },
+                  {
+                    id: "tokens",
+                    label: "Tokens",
+                    badge: analysis.tokens.length,
+                  },
+                  { id: "parser", label: "Parser" },
+                  { id: "ast", label: "AST" },
+                  {
+                    id: "symbolTable",
+                    label: "Symbol Table",
+                    badge: analysis.symbols.length,
+                  },
+                  { id: "semantic", label: "Semantic" },
+                  {
+                    id: "tac",
+                    label: "TAC",
+                    badge: analysis.tac.length,
+                  },
+                  {
                     id: "compiler",
                     label: "Compiler",
                     badge: result && !result.compileSuccess ? 1 : undefined,
@@ -480,6 +529,182 @@ export function MultiLanguageStudio({ editorTheme = "vs-dark" }: MultiLanguageSt
                       {result.stderr}
                     </pre>
                   </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "diagnostics" && (
+              <div className="space-y-2.5">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Client-Side Static Analysis ({activeLanguage?.name ?? selectedLangId})
+                </p>
+                {!analysis.supported ? (
+                  <div className="rounded-lg border border-[#f59e0b]/35 bg-[#f59e0b]/10 p-3 text-xs text-[#fcd34d]">
+                    {analysis.unsupportedReason}
+                  </div>
+                ) : analysis.diagnostics.length === 0 ? (
+                  <div className="rounded-lg border border-[#10b981]/35 bg-[#10b981]/10 p-3 text-xs text-[#6ee7b7]">
+                    No lexical, syntax, or semantic diagnostics detected.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {analysis.diagnostics.map((d, idx) => (
+                      <div
+                        key={`${d.stage}-${d.line}-${idx}`}
+                        className="rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 p-2.5 text-xs text-[#fca5a5]"
+                      >
+                        <span className="mr-2 rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                          {d.stage} · Line {d.line}
+                        </span>
+                        <span>{d.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "tokens" && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Lexical Tokens ({analysis.tokens.length}) — Client-Side Static Analysis
+                </p>
+                {analysis.tokens.length === 0 ? (
+                  <p className="text-xs text-[#6b7280]">No tokens found.</p>
+                ) : (
+                  <div className="max-h-72 overflow-auto rounded-lg border border-white/[0.08]">
+                    <table className="w-full text-left font-mono text-[11px]">
+                      <thead className="border-b border-white/[0.08] bg-[#161b26] text-[#9ca3af]">
+                        <tr>
+                          <th className="px-2.5 py-1.5">Line</th>
+                          <th className="px-2.5 py-1.5">Type</th>
+                          <th className="px-2.5 py-1.5">Lexeme</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05] bg-[#090b10]">
+                        {analysis.tokens.map((t, i) => (
+                          <tr key={`${t.line}-${t.type}-${i}`}>
+                            <td className="px-2.5 py-1 text-[#9ca3af]">{t.line}</td>
+                            <td className="px-2.5 py-1 text-[#60a5fa]">{t.type}</td>
+                            <td className="px-2.5 py-1 text-[#f3f4f6]">{t.lexeme}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "parser" && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Syntax Parser ({activeLanguage?.name ?? selectedLangId})
+                </p>
+                <div
+                  className={`rounded-lg border p-3 text-xs ${
+                    analysis.parserValid
+                      ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#6ee7b7]"
+                      : "border-[#ef4444]/35 bg-[#ef4444]/10 text-[#fca5a5]"
+                  }`}
+                >
+                  {analysis.parserValid
+                    ? "Syntax structure is valid (balanced delimiters and well-formed tokens)."
+                    : "Syntax errors detected. Check Diagnostics for line-numbered details."}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "ast" && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Abstract Syntax Tree ({activeLanguage?.name ?? selectedLangId})
+                </p>
+                {analysis.ast ? (
+                  <AstTreeView tree={analysis.ast} />
+                ) : (
+                  <p className="text-xs text-[#6b7280]">No AST nodes generated for current input.</p>
+                )}
+              </div>
+            )}
+
+            {activeTab === "symbolTable" && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Symbol Table ({analysis.symbols.length})
+                </p>
+                {analysis.symbols.length === 0 ? (
+                  <p className="text-xs text-[#6b7280]">No symbols declared in current input.</p>
+                ) : (
+                  <div className="max-h-72 overflow-auto rounded-lg border border-white/[0.08]">
+                    <table className="w-full text-left font-mono text-[11px]">
+                      <thead className="border-b border-white/[0.08] bg-[#161b26] text-[#9ca3af]">
+                        <tr>
+                          <th className="px-2.5 py-1.5">ID</th>
+                          <th className="px-2.5 py-1.5">Name</th>
+                          <th className="px-2.5 py-1.5">Type</th>
+                          <th className="px-2.5 py-1.5">Scope</th>
+                          <th className="px-2.5 py-1.5">Line</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05] bg-[#090b10]">
+                        {analysis.symbols.map((s, idx) => (
+                          <tr key={`${s.name}-${s.lineDeclared}-${idx}`}>
+                            <td className="px-2.5 py-1 text-[#9ca3af]">#{idx}</td>
+                            <td className="px-2.5 py-1 text-[#f3f4f6]">{s.name}</td>
+                            <td className="px-2.5 py-1 text-[#67e8f9]">{s.type}</td>
+                            <td className="px-2.5 py-1 text-[#9ca3af]">{s.scope}</td>
+                            <td className="px-2.5 py-1 text-[#9ca3af]">{s.lineDeclared}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "semantic" && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[#9ca3af]">
+                  Semantic Analysis ({activeLanguage?.name ?? selectedLangId})
+                </p>
+                <div
+                  className={`rounded-lg border p-3 text-xs ${
+                    analysis.semanticValid
+                      ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#6ee7b7]"
+                      : "border-[#ef4444]/35 bg-[#ef4444]/10 text-[#fca5a5]"
+                  }`}
+                >
+                  {analysis.semanticValid
+                    ? "Semantic checks passed (no redeclarations, invalid control flow, or zero-division detected)."
+                    : "Semantic errors detected. Inspect Diagnostics for details."}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "tac" && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] text-[#9ca3af]">
+                    Language-Neutral Three-Address Code (TAC)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyTac()}
+                    disabled={analysis.tac.length === 0}
+                    className="inline-flex items-center gap-1 rounded border border-white/10 bg-[#090b10] px-2 py-1 text-[11px] text-[#9ca3af] hover:text-white disabled:opacity-40"
+                  >
+                    <Copy className="h-3 w-3" />
+                    {copiedTac ? "Copied" : "Copy TAC"}
+                  </button>
+                </div>
+                {analysis.tac.length === 0 ? (
+                  <p className="text-xs text-[#6b7280]">No TAC instructions generated.</p>
+                ) : (
+                  <pre className="max-h-72 overflow-auto rounded-lg border border-white/[0.08] bg-[#090b10] p-3 font-mono text-xs text-[#6ee7b7]">
+                    {analysis.tac.join("\n")}
+                  </pre>
                 )}
               </div>
             )}
